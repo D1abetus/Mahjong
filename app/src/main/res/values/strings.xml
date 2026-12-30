@@ -55,7 +55,6 @@
 
     <string name="settings_theme">Teema</string>
     <string name="settings_game">Peli</string>
-    <string name="settings_free">Tummenna laatat, joita ei voi ottaa</string>
     <string name="settings_haptics">Värinä kosketuksesta</string>
     <string name="settings_update">Päivitykset</string>
     <string name="settings_version">Asennettu versio %1$s</string>

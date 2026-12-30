@@ -262,7 +262,7 @@ public class ScreenTest {
 
     @Test
     public void expertHasNoHintNoFreeTilesAndOneShuffle() throws Exception {
-        // Asetuksista päälle jätetty tummennus ei saa paljastaa vapaita laattoja.
+        // Toisella tasolla päälle jätetty tummennus ei saa paljastaa vapaita laattoja.
         store.setDimBlocked(true);
         GameActivity a = resume(Game.deal(Layout.PYRAMID, Level.EXPERT, new Random(3)));
         assertFalse(a.board.dimsBlocked());

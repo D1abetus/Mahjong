@@ -42,8 +42,6 @@ public final class SettingsActivity extends Activity {
         for (Theme t : Theme.values()) column.addView(themeRow(t));
 
         heading(column, R.string.settings_game);
-        column.addView(toggle(R.string.settings_free, store.dimBlocked(),
-                (b, on) -> store.setDimBlocked(on)));
         column.addView(toggle(R.string.settings_haptics, store.haptics(),
                 (b, on) -> store.setHaptics(on)));
 
