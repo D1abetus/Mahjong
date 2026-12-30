@@ -43,6 +43,11 @@ public class View {
     public ViewGroup getParent() { return parent; }
     public void setPadding(int l, int t, int r, int b) { paddingLeft = l; paddingTop = t; paddingRight = r; paddingBottom = b; requestLayout(); }
     public void setBackground(Drawable d) { background = d; invalidate(); }
+    public void setBackgroundColor(int color) {
+        android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();
+        d.setColor(color);
+        setBackground(d);
+    }
     public void setLayoutParams(ViewGroup.LayoutParams p) { params = p; requestLayout(); }
     public void setMinHeight(int h) { minHeight = h; }
     public void setOnClickListener(OnClickListener l) { click = l; clickable = true; }

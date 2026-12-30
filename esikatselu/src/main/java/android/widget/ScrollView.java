@@ -8,9 +8,15 @@ import esikatselu.Js;
 
 public class ScrollView extends FrameLayout {
     private int scrollY;
+    private boolean fill;
+    public void setFillViewport(boolean b) { fill = b; }
     public ScrollView(Context c) { super(c); }
     @Override protected ViewGroup.LayoutParams defaultParams() { return new LayoutParams(-1, -2); }
-    @Override protected void onMeasure(int w, int h) { super.onMeasure(w, MeasureSpec.UNSPECIFIED); setMeasuredDimension(measuredW, resolve(measuredH, h, false)); }
+    @Override protected void onMeasure(int w, int h) { super.onMeasure(w, MeasureSpec.UNSPECIFIED); setMeasuredDimension(measuredW, resolve(measuredH, h, false));
+        for (View v : children) {
+            if (fill && v.getMeasuredHeight() < measuredH) v.measure(MeasureSpec.make(v.getMeasuredWidth(), MeasureSpec.EXACTLY), MeasureSpec.make(measuredH, MeasureSpec.EXACTLY));
+        }
+    }
     @Override protected void onLayout() { super.onLayout(); scrollTo(0, scrollY); }
     public int getScrollY() { return scrollY; }
     public void scrollTo(int x, int y) {

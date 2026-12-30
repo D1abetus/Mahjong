@@ -2,20 +2,24 @@
 <resources>
     <string name="app_name">Mahjong</string>
 
-    <string name="home_continue">Jatka peliä</string>
-    <string name="home_continue_detail">%1$s, %2$d laattaa jäljellä</string>
-    <string name="home_new">Uusi peli</string>
-    <string name="home_layout_detail">%1$d laattaa</string>
-    <string name="home_layout_best">%1$d laattaa, paras aika %2$s</string>
+    <string name="home_play">Pelaa</string>
+    <string name="home_continue">Jatka</string>
+    <string name="home_left">%1$d laattaa jäljellä</string>
+    <string name="home_best">Paras aika %1$s</string>
+    <string name="about_pyramid">144 laattaa, neljä kerrosta</string>
+    <string name="about_turtle">144 laattaa, perinteinen</string>
+    <string name="about_castle">144 laattaa ja neljä tornia</string>
+    <string name="about_quick">72 laattaa, nopea peli</string>
     <string name="settings">Asetukset</string>
     <string name="help">Ohje</string>
     <string name="back">Takaisin</string>
-    <string name="help_text">Poista laatat pareittain, kunnes pöytä on tyhjä.\n\nLaatan voi ottaa, kun sen päällä ei ole toista laattaa ja sen vasen tai oikea sivu on auki.\n\nPariksi käy samanlainen laatta. Kukat käyvät pariksi keskenään, ja niin käyvät vuodenajatkin.\n\nVihje lisää aikaan 10 sekuntia ja sekoitus 30 sekuntia.</string>
+    <string name="help_text">Poista laatat pareittain, kunnes pöytä on tyhjä.\n\nLaatan voi ottaa, kun sen päällä ei ole toista laattaa ja sen vasen tai oikea sivu on auki.\n\nPariksi käy samanlainen laatta. Kukat käyvät pariksi keskenään, ja niin käyvät vuodenajatkin.\n\nVihje lisää aikaan 10 sekuntia ja sekoitus 30 sekuntia. Uuden vihjeen saa 30 sekunnin kuluttua edellisestä.</string>
     <string name="ok">Selvä</string>
     <string name="cancel">Peruuta</string>
 
     <string name="undo">Kumoa</string>
     <string name="hint">Vihje</string>
+    <string name="hint_wait">%1$d s</string>
     <string name="shuffle">Sekoita</string>
     <string name="show_free">Vapaat</string>
     <string name="restart">Uusi</string>

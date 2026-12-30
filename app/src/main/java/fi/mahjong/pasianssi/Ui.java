@@ -59,6 +59,30 @@ final class Ui {
         return v;
     }
 
+    static TextView heading(Context c, CharSequence s, float sp, int color) {
+        TextView v = text(c, s, sp, color, false);
+        v.setTypeface(Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD));
+        return v;
+    }
+
+    static int lineColor(Theme t) {
+        return Theme.mix(Theme.mix(t.top, t.bottom, 0.5f), t.text, 0.25f);
+    }
+
+    static TextView outlinedButton(Context c, CharSequence s, Theme t) {
+        TextView b = text(c, s, 16, t.text, false);
+        b.setGravity(Gravity.CENTER);
+        b.setMinHeight(dp(c, 48));
+        GradientDrawable shape = new GradientDrawable();
+        shape.setCornerRadius(dp(c, 10));
+        shape.setStroke(Math.max(1, dp(c, 1)), lineColor(t));
+        GradientDrawable mask = new GradientDrawable();
+        mask.setColor(0xFFFFFFFF);
+        mask.setCornerRadius(dp(c, 10));
+        b.setBackground(new RippleDrawable(ColorStateList.valueOf(Theme.alpha(t.text, 50)), shape, mask));
+        return b;
+    }
+
     static Drawable rounded(Context c, int color, float radiusDp, int rippleColor) {
         GradientDrawable shape = new GradientDrawable();
         shape.setColor(color);
@@ -70,11 +94,11 @@ final class Ui {
     }
 
     static TextView primaryButton(Context c, CharSequence s, Theme t) {
-        TextView b = text(c, s, 16, t.onAccent(), true);
+        TextView b = heading(c, s, 16, t.onAccent());
         b.setGravity(Gravity.CENTER);
-        b.setMinHeight(dp(c, 52));
-        b.setPadding(dp(c, 20), dp(c, 12), dp(c, 20), dp(c, 12));
-        b.setBackground(rounded(c, t.accent, 14, t.onAccent()));
+        b.setMinHeight(dp(c, 48));
+        b.setPadding(dp(c, 12), dp(c, 10), dp(c, 12), dp(c, 10));
+        b.setBackground(rounded(c, t.accent, 10, t.onAccent()));
         b.setClickable(true);
         b.setFocusable(true);
         return b;

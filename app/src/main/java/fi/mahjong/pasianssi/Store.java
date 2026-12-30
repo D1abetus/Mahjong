@@ -7,10 +7,19 @@ import java.util.Locale;
 
 /** Asetukset, keskeneräinen peli ja ennätykset. */
 public final class Store {
+    /** Vihjeiden väli, sama kuin Pasianssissa. */
+    public static final long HINT_WAIT_MS = 30_000;
+
     private final SharedPreferences prefs;
 
     public Store(Context context) {
         prefs = context.getSharedPreferences("mahjong", Context.MODE_PRIVATE);
+        // Versiossa 1.0 oli vain yksi yhteinen keskeneräinen peli.
+        Game old = Game.restore(prefs.getString("game", null));
+        if (old != null) {
+            setGame(old.layout, old);
+            prefs.edit().putString("game", null).apply();
+        }
     }
 
     public Theme theme() {
@@ -49,13 +58,25 @@ public final class Store {
         prefs.edit().putBoolean("help", true).apply();
     }
 
-    /** Keskeneräinen peli tai null. */
-    public Game game() {
-        return Game.restore(prefs.getString("game", null));
+    /** Pohjan keskeneräinen peli tai null. */
+    public Game game(Layout layout) {
+        Game game = Game.restore(prefs.getString("game_" + layout.id, null));
+        return game != null && game.layout == layout ? game : null;
     }
 
-    public void setGame(Game game) {
-        prefs.edit().putString("game", game == null ? null : game.save()).apply();
+    public void setGame(Layout layout, Game game) {
+        prefs.edit().putString("game_" + layout.id, game == null ? null : game.save()).apply();
+    }
+
+    /** Montako millisekuntia seuraavaan vihjeeseen on. */
+    public long hintWait() {
+        long left = prefs.getLong("hintAt", 0) - System.currentTimeMillis();
+        // Jos puhelimen kelloa on siirretty taaksepäin, vihje ei jää lukkoon.
+        return left > HINT_WAIT_MS ? 0 : Math.max(0, left);
+    }
+
+    public void startHintWait() {
+        prefs.edit().putLong("hintAt", System.currentTimeMillis() + HINT_WAIT_MS).apply();
     }
 
     /** Paras aika millisekunteina tai 0, jos pohjaa ei ole vielä voitettu. */

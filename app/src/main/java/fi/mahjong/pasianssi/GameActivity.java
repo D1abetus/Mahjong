@@ -24,6 +24,7 @@ public final class GameActivity extends Activity {
 
     private final Random random = new Random();
     private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Runnable hintTick = this::updateHint;
     private final Runnable tick = new Runnable() {
         @Override
         public void run() {
@@ -50,12 +51,12 @@ public final class GameActivity extends Activity {
         store = new Store(this);
         theme = store.theme();
 
-        Layout wanted = Layout.byId(getIntent().getStringExtra(EXTRA_LAYOUT));
-        // Kun näkymä luodaan uudelleen (esim. kierto), jatketaan aina tallennettua peliä.
-        game = wanted != null && state == null ? null : store.game();
+        Layout layout = Layout.byId(getIntent().getStringExtra(EXTRA_LAYOUT));
+        if (layout == null) layout = Layout.PYRAMID;
+        game = store.game(layout);
         if (game == null) {
-            game = Game.deal(wanted != null ? wanted : Layout.PYRAMID, random);
-            store.setGame(game);
+            game = Game.deal(layout, random);
+            store.setGame(layout, game);
         }
         // Leveä pohja pelataan vaakasuunnassa, jotta laatat ovat tarpeeksi isoja.
         boolean wide = game.layout.width > game.layout.height * TileArt.ASPECT;
@@ -174,7 +175,7 @@ public final class GameActivity extends Activity {
         int pairs = game.availablePairs().size();
         status.setText(getString(R.string.status, game.remaining(), pairs));
         enable(undoButton, game.canUndo());
-        enable(hintButton, pairs > 0);
+        updateHint();
         enable(shuffleButton, !game.isWon());
         showTime();
     }
@@ -212,13 +213,15 @@ public final class GameActivity extends Activity {
     protected void onResume() {
         super.onResume();
         startClock();
+        updateHint();
         if (game.isWon()) showWon(); else checkStuck();
     }
 
     @Override
     protected void onPause() {
         stopClock();
-        store.setGame(game.isWon() ? null : game);
+        handler.removeCallbacks(hintTick);
+        store.setGame(game.layout, game.isWon() ? null : game);
         super.onPause();
     }
 
@@ -232,7 +235,7 @@ public final class GameActivity extends Activity {
         hintIndex = 0;
         if (game.isWon()) {
             stopClock();
-            store.setGame(null);
+            store.setGame(game.layout, null);
             update();
             showWon();
         } else {
@@ -251,11 +254,24 @@ public final class GameActivity extends Activity {
 
     private void hint() {
         List<int[]> pairs = game.availablePairs();
-        if (pairs.isEmpty()) return;
-        // Toistuva painallus näyttää seuraavan parin.
+        if (pairs.isEmpty() || store.hintWait() > 0) return;
+        // Seuraava vihje samassa tilanteessa näyttää eri parin.
         board.showHint(pairs.get(hintIndex++ % pairs.size()));
         game.elapsedMs += Game.HINT_PENALTY_MS;
+        store.startHintWait();
         showTime();
+        updateHint();
+    }
+
+    /** Näyttää vihjeen odotusajan painikkeessa ja päivittää sitä sekunnin välein. */
+    private void updateHint() {
+        handler.removeCallbacks(hintTick);
+        long wait = store.hintWait();
+        TextView label = (TextView) ((LinearLayout) hintButton).getChildAt(1);
+        label.setText(wait > 0 ? getString(R.string.hint_wait, (wait + 999) / 1000)
+                : getString(R.string.hint));
+        enable(hintButton, wait == 0 && !game.availablePairs().isEmpty());
+        if (wait > 0) handler.postDelayed(hintTick, (wait - 1) % 1000 + 1);
     }
 
     private void shuffle() {
@@ -285,7 +301,7 @@ public final class GameActivity extends Activity {
     private void restart() {
         stopClock();
         game = Game.deal(game.layout, random);
-        store.setGame(game);
+        store.setGame(game.layout, game);
         hintIndex = 0;
         board.setGame(game);
         update();

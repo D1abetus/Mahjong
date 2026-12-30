@@ -7,7 +7,8 @@
 <meta name="claude:search" content="Mahjong-pasianssin esikatselu tietokoneella puhelimen kokoisessa kehyksessä. Peliä voi pelata, puhelimen voi kääntää ja teemaa vaihtaa. A playable mahjong solitaire tile-matching game shown in a phone frame with a rotate button.">
 <style>
 @font-face { font-family: Roboto; font-weight: 400; src: url(data:font/woff2;base64,@@roboto-400@@) format("woff2"); }
-@font-face { font-family: Roboto; font-weight: 500 700; src: url(data:font/woff2;base64,@@roboto-500@@) format("woff2"); }
+@font-face { font-family: Roboto; font-weight: 500; src: url(data:font/woff2;base64,@@roboto-500@@) format("woff2"); }
+@font-face { font-family: Roboto; font-weight: 700; src: url(data:font/woff2;base64,@@roboto-700@@) format("woff2"); }
 @font-face { font-family: TileSerif; font-weight: 700; src: url(data:font/woff2;base64,@@serif@@) format("woff2"); }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
@@ -51,6 +52,7 @@ body { background: #263330; color: #f3f5f2; font: 14px Roboto, sans-serif; overf
 Promise.all([
   document.fonts.load('400 16px Roboto'),
   document.fonts.load('500 16px Roboto'),
+  document.fonts.load('700 16px Roboto'),
   document.fonts.load('700 16px TileSerif', '萬')
 ]).catch(function () {}).then(function () { main([]); });
 </script>

@@ -19,6 +19,7 @@ def generated = layout.buildDirectory.dir('generated/r')
 // Tekstit ja kuvakkeet luetaan suoraan sovelluksen resursseista.
 def generateR = tasks.register('generateR') {
     inputs.dir(new File(appMain, 'res'))
+    inputs.file(rootProject.file('app/build.gradle'))
     outputs.dir(generated)
     doLast {
         def q = { String s -> '"' + s.replace('\\', '\\\\').replace('"', '\\"').replace('\n', '\\n') + '"' }
@@ -35,6 +36,8 @@ def generateR = tasks.register('generateR') {
         def out = new File(generated.get().asFile, 'fi/mahjong/pasianssi')
         out.mkdirs()
         def sb = new StringBuilder('package fi.mahjong.pasianssi;\n\npublic final class R {\n')
+        def versio = (rootProject.file('app/build.gradle').text =~ /versionName = '([^']+)'/)[0][1]
+        sb << "    public static final String VERSION = \"$versio\";\n"
         ['string': strings, 'drawable': drawables].each { type, list ->
             sb << "    public static final class $type {\n"
             list.eachWithIndex { e, i -> sb << "        public static final int ${e[0]} = $i;\n" }
@@ -78,7 +81,7 @@ tasks.register('esikatselu') {
     outputs.file(result)
     doLast {
         def html = template.getText('UTF-8')
-        ['roboto-400', 'roboto-500', 'serif'].each {
+        ['roboto-400', 'roboto-500', 'roboto-700', 'serif'].each {
             html = html.replace("@@$it@@", new File(fonts, "${it}.woff2").bytes.encodeBase64().toString())
         }
         html = html.replace('@@js@@', js.get().asFile.getText('UTF-8').replace('</script', '<\\/script'))

@@ -9,6 +9,7 @@ public class LinearLayout extends ViewGroup {
     public static final int HORIZONTAL = 0, VERTICAL = 1;
     public static class LayoutParams extends ViewGroup.MarginLayoutParams {
         public float weight;
+        public int gravity;
         public LayoutParams(int w, int h) { super(w, h); }
         public LayoutParams(int w, int h, float weight) { super(w, h); this.weight = weight; }
     }
@@ -74,7 +75,7 @@ public class LinearLayout extends ViewGroup {
             LayoutParams p = (LayoutParams) v.params;
             if (vertical) {
                 y += p.topMargin;
-                place(v, x + p.leftMargin + (cx ? (fw - v.getMeasuredWidth() - p.leftMargin - p.rightMargin) / 2 : 0), y);
+                place(v, x + p.leftMargin + (cx || (p.gravity & Gravity.CENTER_HORIZONTAL) != 0 ? (fw - v.getMeasuredWidth() - p.leftMargin - p.rightMargin) / 2 : 0), y);
                 y += v.getMeasuredHeight() + p.bottomMargin;
             } else {
                 x += p.leftMargin;
