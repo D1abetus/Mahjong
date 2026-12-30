@@ -10,16 +10,23 @@ android {
         applicationId = 'fi.mahjong.pasianssi'
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = '1.1'
+        versionCode = 3
+        versionName = '1.1.1'
     }
 
-    // Julkaisujen avain ei ole projektissa, koska projekti on julkinen. Kun tiedosto
-    // app/debug.keystore on paikallaan, APK allekirjoitetaan sillä ja asentuu vanhan
-    // version päälle. Muuten käytetään koneen omaa kehitysavainta.
-    def avain = file('debug.keystore')
+    // Julkaisuavain ja sen salasana eivät ole projektissa, koska projekti on julkinen.
+    // Ilman niitä release-APK jää allekirjoittamatta.
+    def avain = file('julkaisu.keystore')
     if (avain.exists()) {
-        signingConfigs.debug.storeFile = avain
+        signingConfigs {
+            julkaisu {
+                storeFile = avain
+                storePassword = file('julkaisu.salasana').text.trim()
+                keyAlias = 'mahjong'
+                keyPassword = storePassword
+            }
+        }
+        buildTypes.release.signingConfig = signingConfigs.julkaisu
     }
 
     compileOptions {

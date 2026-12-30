@@ -53,8 +53,8 @@ jobs:
         if: steps.versio.outputs.uusi
         env:
           VERSIO: ${{ steps.versio.outputs.uusi }}
-          # Version 1.0 varmenne. Eri avaimella tehty APK ei asentuisi vanhan päälle.
-          VARMENNE: e76f7de2ed7e82ad4ae48e560b3306be9267bb20d6805a2407140a7bc6893287
+          # Julkaisuavaimen varmenne (1.1.1 alkaen). Eri avaimella tehty APK ei asentuisi vanhan päälle.
+          VARMENNE: 20b8b1a3b4cd0a9a540263e05b48f0dca2f0764293d84e388612cf9d5876efa8
         run: |
           tyokalut=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)
           "$tyokalut/apksigner" verify --print-certs julkaisu/Mahjong.apk > "$RUNNER_TEMP/varmenne.txt"
@@ -66,6 +66,10 @@ jobs:
           "$tyokalut/aapt2" dump badging julkaisu/Mahjong.apk > "$RUNNER_TEMP/tiedot.txt"
           if ! grep -Fq "name='fi.mahjong.pasianssi' versionCode='$koodi' versionName='$VERSIO'" "$RUNNER_TEMP/tiedot.txt"; then
             echo "::error::julkaisu/Mahjong.apk ei ole versio $VERSIO ($koodi)"
+            exit 1
+          fi
+          if grep -q "application-debuggable" "$RUNNER_TEMP/tiedot.txt"; then
+            echo "::error::julkaisu/Mahjong.apk on kehitysversio"
             exit 1
           fi
 
