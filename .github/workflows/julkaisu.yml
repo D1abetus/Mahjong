@@ -49,23 +49,25 @@ jobs:
         if: steps.versio.outputs.uusi
         run: ./gradlew testDebugUnitTest
 
-      - name: Käännä ja tarkista allekirjoitus
+      - name: Tarkista APK
         if: steps.versio.outputs.uusi
         env:
-          AVAIN: ${{ secrets.MAHJONG_AVAIN }}
+          VERSIO: ${{ steps.versio.outputs.uusi }}
           # Version 1.0 varmenne. Eri avaimella tehty APK ei asentuisi vanhan päälle.
           VARMENNE: e76f7de2ed7e82ad4ae48e560b3306be9267bb20d6805a2407140a7bc6893287
         run: |
-          if [ -z "$AVAIN" ]; then
-            echo "::error::Salaisuus MAHJONG_AVAIN puuttuu projektin asetuksista"
+          tyokalut=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)
+          "$tyokalut/apksigner" verify --print-certs julkaisu/Mahjong.apk > "$RUNNER_TEMP/varmenne.txt"
+          if ! grep -q "$VARMENNE" "$RUNNER_TEMP/varmenne.txt"; then
+            echo "::error::APK on allekirjoitettu väärällä avaimella"
             exit 1
           fi
-          trap 'rm -f app/debug.keystore' EXIT
-          base64 -d <<< "$AVAIN" > app/debug.keystore
-          env -u AVAIN ./gradlew assembleDebug
-          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
-          "$apksigner" verify --print-certs app/build/outputs/apk/debug/app-debug.apk | tee varmenne.txt
-          grep -q "$VARMENNE" varmenne.txt
+          koodi=$(sed -nE "s/^ *versionCode = ([0-9]+).*/\1/p" app/build.gradle)
+          "$tyokalut/aapt2" dump badging julkaisu/Mahjong.apk > "$RUNNER_TEMP/tiedot.txt"
+          if ! grep -Fq "name='fi.mahjong.pasianssi' versionCode='$koodi' versionName='$VERSIO'" "$RUNNER_TEMP/tiedot.txt"; then
+            echo "::error::julkaisu/Mahjong.apk ei ole versio $VERSIO ($koodi)"
+            exit 1
+          fi
 
       - name: Julkaise
         if: steps.versio.outputs.uusi
@@ -73,7 +75,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSIO: ${{ steps.versio.outputs.uusi }}
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk "Mahjong-$VERSIO.apk"
+          cp julkaisu/Mahjong.apk "Mahjong-$VERSIO.apk"
           gh release create "v$VERSIO" "Mahjong-$VERSIO.apk" --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" --title "Mahjong $VERSIO" \
             --notes "Lataa Mahjong-$VERSIO.apk puhelimeen ja avaa se. Vaatii Android 8.0:n tai uudemman."
