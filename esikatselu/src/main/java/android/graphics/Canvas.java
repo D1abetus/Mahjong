@@ -9,6 +9,7 @@ public class Canvas {
     public Canvas(Bitmap b) { c = Js.context(b.element); }
     public void save() { c.save(); }
     public void restore() { c.restore(); }
+    public void clipRect(float l, float t, float r, float b) { c.beginPath(); c.rect(l, t, r - l, b - t); c.clip(); }
     public void translate(float x, float y) { c.translate(x, y); }
     public void scale(float x, float y) { c.scale(x, y); }
     public void scale(float x, float y, float px, float py) { c.translate(px, py); c.scale(x, y); c.translate(-px, -py); }

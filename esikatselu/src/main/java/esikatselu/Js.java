@@ -10,7 +10,7 @@ import org.teavm.jso.dom.html.HTMLCanvasElement;
 public final class Js {
     @JSFunctor public interface Call extends JSObject { void run(); }
     @JSFunctor public interface Text extends JSObject { void accept(String s); }
-    @JSFunctor public interface Pointer extends JSObject { void on(int type, double x, double y); }
+    @JSFunctor public interface Pointer extends JSObject { void on(int type, int id, double x, double y); }
 
     @JSBody(params = {"w", "h"}, script = "var c=document.createElement('canvas');c.width=w;c.height=h;return c;")
     public static native HTMLCanvasElement canvas(int w, int h);
@@ -74,10 +74,10 @@ public final class Js {
     @JSBody(params = {"p", "rotate", "resize", "back", "leave"}, script = "var c=document.getElementById('screen');"
             + "function at(t){return function(e){var r=c.getBoundingClientRect(),k=c.width/r.width;"
             + "if(t===0){if(e.button)return;try{c.setPointerCapture(e.pointerId);}catch(x){}c.focus();}"
-            + "p(t,(e.clientX-r.left)*k,(e.clientY-r.top)*k);};}"
+            + "p(t,e.pointerId,(e.clientX-r.left)*k,(e.clientY-r.top)*k);};}"
             + "c.addEventListener('pointerdown',at(0));c.addEventListener('pointermove',at(1));"
             + "c.addEventListener('pointerup',at(2));c.addEventListener('pointercancel',at(3));"
-            + "c.addEventListener('wheel',function(e){e.preventDefault();p(4,0,e.deltaY*(c.width/c.getBoundingClientRect().width));},{passive:false});"
+            + "c.addEventListener('wheel',function(e){e.preventDefault();p(4,0,0,e.deltaY*(c.width/c.getBoundingClientRect().width));},{passive:false});"
             + "document.getElementById('rotate').addEventListener('click',function(){rotate();});"
             + "addEventListener('resize',function(){resize();});addEventListener('pagehide',function(){leave();});"
             + "addEventListener('keydown',function(e){if(e.key==='Escape')back();});")

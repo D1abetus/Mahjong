@@ -13,6 +13,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowInsets;
 import android.widget.ScrollView;
+import fi.mahjong.pasianssi.BoardView;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -32,7 +33,9 @@ public final class Host {
 
     private static View target;
     private static ScrollView scroller;
-    private static float downX, downY, lastY;
+    private static float downY, lastY, hoverX, hoverY;
+    private static final List<Integer> ids = new ArrayList<>();
+    private static final List<float[]> points = new ArrayList<>();
     private static boolean scrolling;
 
     static void run(Map<Class<?>, Supplier<Activity>> activities, Class<?> first) {
@@ -184,44 +187,109 @@ public final class Host {
         return null;
     }
 
-    private static void pointer(int type, double px, double py) {
+    private static BoardView findBoard(View v) {
+        if (v instanceof BoardView) return (BoardView) v;
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                BoardView b = findBoard(g.getChildAt(i));
+                if (b != null) return b;
+            }
+        }
+        return null;
+    }
+
+    /** Rulla vierittää sivua tai zoomaa pelipöytää hiiren kohdalta, koska hiirellä ei voi nipistää. */
+    private static void wheel(float amount) {
+        if (!top().dialogs.isEmpty()) return;
+        ScrollView s = findScroll(top().content, width / 2f, height / 2f);
+        if (s != null) {
+            s.scrollTo(0, s.getScrollY() + Math.round(amount));
+            return;
+        }
+        BoardView b = findBoard(top().content);
+        if (b == null) return;
+        float x = hoverX, y = hoverY;
+        for (View v = b; v != null; v = v.parent) {
+            x -= v.left;
+            y -= v.top;
+        }
+        b.zoomBy((float) Math.exp(-amount / dp(500)), x, y);
+        b.sharpen();
+    }
+
+    private static void pointer(int type, int id, double px, double py) {
         float x = (float) px, y = (float) py;
+        if (type == 4) {
+            wheel(y);
+            return;
+        }
+        hoverX = x;
+        hoverY = y;
         Activity a = top();
         AlertDialog dialog = a.dialogs.isEmpty() ? null : a.dialogs.get(a.dialogs.size() - 1);
-        if (type == 4) {
-            ScrollView s = dialog == null ? findScroll(a.content, width / 2f, height / 2f) : null;
-            if (s != null) s.scrollTo(0, s.getScrollY() + Math.round(y));
+        int index = ids.indexOf(id);
+        if (type == 0 && !ids.isEmpty()) {
+            if (target == null || scroller != null || index >= 0) return;
+            ids.add(id);
+            points.add(new float[]{x, y});
+            send(MotionEvent.ACTION_POINTER_DOWN, ids.size() - 1);
         } else if (type == 0) {
-            downX = x;
+            ids.add(id);
+            points.add(new float[]{x, y});
             downY = lastY = y;
             scrolling = false;
             scroller = dialog == null ? findScroll(a.content, x, y) : null;
             target = (dialog != null ? dialog.root : a.content).dispatchDown(x, y);
             if (dialog != null && target == null && dialog.cancelable) dialog.cancel();
+        } else if (index < 0) {
+            return;
         } else if (type == 1) {
-            if (scroller == null) return;
+            points.set(index, new float[]{x, y});
+            if (scroller == null) {
+                send(MotionEvent.ACTION_MOVE, 0);
+                return;
+            }
             if (!scrolling && Math.abs(y - downY) > dp(8)) {
                 scrolling = true;
-                send(MotionEvent.ACTION_CANCEL, x, y);
+                send(MotionEvent.ACTION_CANCEL, 0);
+                target = null;
             }
             if (scrolling) {
                 scroller.scrollTo(0, scroller.getScrollY() - Math.round(y - lastY));
                 lastY = y;
             }
         } else {
-            send(type == 2 ? MotionEvent.ACTION_UP : MotionEvent.ACTION_CANCEL, x, y);
-            scroller = null;
+            points.set(index, new float[]{x, y});
+            boolean last = ids.size() == 1;
+            View t = target;
+            if (last) target = null;
+            send(t, !last ? MotionEvent.ACTION_POINTER_UP
+                    : type == 2 ? MotionEvent.ACTION_UP : MotionEvent.ACTION_CANCEL, index);
+            // Napautus on voinut jo vaihtaa näkymän ja tyhjentää sormet.
+            index = ids.indexOf(id);
+            if (index >= 0) {
+                ids.remove(index);
+                points.remove(index);
+            }
+            if (last) scroller = null;
         }
     }
 
-    private static void send(int action, float x, float y) {
-        View t = target;
-        target = null;
+    private static void send(int action, int index) { send(target, action, index); }
+
+    private static void send(View t, int action, int index) {
         if (t == null) return;
+        float left = 0, top = 0;
         for (View v = t; v != null; v = v.parent) {
-            x -= v.left;
-            y -= v.top;
+            left += v.left;
+            top += v.top;
         }
-        t.onTouchEvent(new MotionEvent(action, x, y));
+        float[] x = new float[points.size()], y = new float[points.size()];
+        for (int i = 0; i < x.length; i++) {
+            x[i] = points.get(i)[0] - left;
+            y[i] = points.get(i)[1] - top;
+        }
+        t.onTouchEvent(new MotionEvent(action, index, x, y));
     }
 }

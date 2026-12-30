@@ -109,6 +109,7 @@ public class View {
     public View dispatchDown(float x, float y) { return onTouchEvent(new MotionEvent(MotionEvent.ACTION_DOWN, x, y)) ? this : null; }
     public boolean onTouchEvent(MotionEvent e) {
         if (!clickable) return false;
+        if (e.getActionMasked() >= MotionEvent.ACTION_POINTER_DOWN || e.getActionMasked() == MotionEvent.ACTION_MOVE) return true;
         if (e.getActionMasked() == MotionEvent.ACTION_DOWN) pressed = enabled;
         else {
             boolean fire = pressed && e.getActionMasked() == MotionEvent.ACTION_UP

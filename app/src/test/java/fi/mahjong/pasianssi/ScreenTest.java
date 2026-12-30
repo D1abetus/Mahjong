@@ -411,6 +411,83 @@ public class ScreenTest {
         assertNotNull(store.game(l, Level.EASY));
     }
 
+    /** Kaksi sormea vaakasuunnassa kohdan (x, y) molemmin puolin. */
+    private static void fingers(BoardView v, int action, float x, float y, float apart) {
+        MotionEvent.PointerProperties[] ids = {new MotionEvent.PointerProperties(), new MotionEvent.PointerProperties()};
+        MotionEvent.PointerCoords[] at = {new MotionEvent.PointerCoords(), new MotionEvent.PointerCoords()};
+        for (int i = 0; i < 2; i++) {
+            ids[i].id = i;
+            at[i].x = x + (i == 0 ? -apart : apart) / 2;
+            at[i].y = y;
+        }
+        long t = SystemClock.uptimeMillis();
+        int count = action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_UP ? 1 : 2;
+        v.dispatchTouchEvent(MotionEvent.obtain(t, t, action, count, ids, at, 0, 0, 1, 1, 0, 0, 0, 0));
+    }
+
+    private static void pinch(BoardView v, float x, float y, float from, float to) {
+        int second = 1 << MotionEvent.ACTION_POINTER_INDEX_SHIFT;
+        fingers(v, MotionEvent.ACTION_DOWN, x, y, from);
+        fingers(v, MotionEvent.ACTION_POINTER_DOWN | second, x, y, from);
+        for (int i = 1; i <= 5; i++) fingers(v, MotionEvent.ACTION_MOVE, x, y, from + (to - from) * i / 5);
+        fingers(v, MotionEvent.ACTION_POINTER_UP | second, x, y, to);
+        fingers(v, MotionEvent.ACTION_UP, x, y, to);
+    }
+
+    private static void drag(BoardView v, float x, float y, float dx, float dy) {
+        long t = SystemClock.uptimeMillis();
+        v.dispatchTouchEvent(MotionEvent.obtain(t, t, MotionEvent.ACTION_DOWN, x, y, 0));
+        for (int i = 1; i <= 10; i++) {
+            v.dispatchTouchEvent(MotionEvent.obtain(t, t, MotionEvent.ACTION_MOVE, x + dx * i / 10, y + dy * i / 10, 0));
+        }
+        v.dispatchTouchEvent(MotionEvent.obtain(t, t, MotionEvent.ACTION_UP, x + dx, y + dy, 0));
+    }
+
+    @Test
+    public void boardZoomsAndMovesWithFingers() throws Exception {
+        GameActivity a = resume(Game.deal(Layout.PYRAMID, Level.EASY, new Random(4)));
+        BoardView v = a.board;
+        int[] pair = a.game.availablePairs().get(0);
+        float[] home = v.centerOf(pair[0]);
+        int tiles = a.game.remaining();
+
+        // Zoomaus pitää sormien välisen kohdan paikallaan eikä valitse laattaa.
+        pinch(v, home[0], home[1], 200, 400);
+        assertEquals(2, v.zoom(), 0.01f);
+        shoot(a, "game-zoom");
+        pinch(v, home[0], home[1], 200, 2000);
+        assertEquals(3, v.zoom(), 0.01f);
+        assertEquals(tiles, a.game.remaining());
+
+        // Siirto näyttää muut laatat, ja pöytä pysyy reunoissa.
+        for (int tile : pair) {
+            for (int i = 0; i < 20; i++) {
+                float[] p = v.centerOf(tile);
+                float dx = v.getWidth() / 2f - p[0], dy = v.getHeight() / 2f - p[1];
+                drag(v, v.getWidth() / 2f, v.getHeight() / 2f, Math.signum(dx) * Math.min(300, Math.abs(dx)),
+                        Math.signum(dy) * Math.min(300, Math.abs(dy)));
+            }
+            float[] p = v.centerOf(tile);
+            assertTrue(p[0] > 0 && p[0] < v.getWidth() && p[1] > 0 && p[1] < v.getHeight());
+            tap(v, tile);
+        }
+        assertEquals(tiles - 2, a.game.remaining());
+
+        // Vihje tuo koko pöydän näkyviin, jos pari ei muuten näy.
+        for (int[] next : a.game.availablePairs()) {
+            pinch(v, 0, 0, 200, 2000);
+            v.showHint(next);
+            for (int tile : next) {
+                float[] p = v.centerOf(tile);
+                assertTrue(p[0] > 0 && p[0] < v.getWidth() && p[1] > 0 && p[1] < v.getHeight());
+            }
+        }
+        pinch(v, 300, 300, 2000, 100);
+        assertEquals(1, v.zoom(), 0);
+        assertEquals(home[0], v.centerOf(pair[0])[0], 0.5f);
+        assertEquals(home[1], v.centerOf(pair[0])[1], 0.5f);
+    }
+
     @Test
     public void helpStaysUntilClosed() {
         Intent i = new Intent(app, GameActivity.class).putExtra(GameActivity.EXTRA_LAYOUT, "pyramid");

@@ -25,7 +25,7 @@
     <string name="settings">Asetukset</string>
     <string name="help">Ohje</string>
     <string name="back">Takaisin</string>
-    <string name="help_text">Poista laatat pareittain, kunnes pöytä on tyhjä.\n\nLaatan voi ottaa, kun sen päällä ei ole toista laattaa ja sen vasen tai oikea sivu on auki.\n\nPariksi käy samanlainen laatta. Kukat käyvät pariksi keskenään, ja niin käyvät vuodenajatkin.\n\nVihje lisää aikaan 10 sekuntia ja sekoitus 30 sekuntia. Uuden vihjeen saa 30 sekunnin kuluttua edellisestä.\n\nJokaisen pohjan vaikeustaso valitaan etusivulla. Vaikeassa on 3 vihjettä ja 2 sekoitusta, Ekspertissä on 1 sekoitus, eikä Vihje- eikä Vapaat-painiketta ole.</string>
+    <string name="help_text">Poista laatat pareittain, kunnes pöytä on tyhjä.\n\nLaatan voi ottaa, kun sen päällä ei ole toista laattaa ja sen vasen tai oikea sivu on auki.\n\nPariksi käy samanlainen laatta. Kukat käyvät pariksi keskenään, ja niin käyvät vuodenajatkin.\n\nZoomaa pöytää kahdella sormella ja siirrä sitä yhdellä.\n\nVihje lisää aikaan 10 sekuntia ja sekoitus 30 sekuntia. Uuden vihjeen saa 30 sekunnin kuluttua edellisestä.\n\nJokaisen pohjan vaikeustaso valitaan etusivulla. Vaikeassa on 3 vihjettä ja 2 sekoitusta, Ekspertissä on 1 sekoitus, eikä Vihje- eikä Vapaat-painiketta ole.</string>
     <string name="ok">Selvä</string>
     <string name="cancel">Peruuta</string>
 

@@ -57,11 +57,25 @@ public final class BoardView extends View {
     private long hintStart;
     private float tileW, originX, originY;
 
+    private static final float MAX_ZOOM = 3;
+    /** Laattojen kuvat piirretään enintään tämän levyisinä (px), jotta muisti riittää. */
+    private static final float MAX_CACHED = 360;
+    private final float density;
+    /** Laatan leveys, kun koko pöytä näkyy, ja leveys, jolle kuvat on piirretty. */
+    private float fitW, cacheW;
+    private float zoom = 1, boardX, boardY;
+    /** Sormien keskipiste ja keskimääräinen etäisyys siitä edellisessä tapahtumassa. */
+    private float lastX, lastY, lastSpan;
+    private float downX, downY;
+    /** Ele on zoomaus tai siirto, joten sormen nosto ei valitse laattaa. */
+    private boolean moved;
+
     public BoardView(Context context, Theme theme, boolean haptics) {
         super(context);
         this.theme = theme;
         this.haptics = haptics;
         art = new TileArt(theme);
+        density = getResources().getDisplayMetrics().density;
         outline.setStyle(Paint.Style.STROKE);
         outline.setColor(theme.accent);
     }
@@ -98,6 +112,8 @@ public final class BoardView extends View {
         selected = -1;
         hint = pair;
         hintStart = SystemClock.uptimeMillis();
+        // Vihjeen pitää näkyä, vaikka pöytä olisi zoomattu muualle.
+        if (!onScreen(pair[0]) || !onScreen(pair[1])) measureBoard();
         invalidate();
     }
 
@@ -106,23 +122,69 @@ public final class BoardView extends View {
         measureBoard();
     }
 
+    /** Sovittaa koko pöydän näkymään. */
     private void measureBoard() {
         if (game == null || getWidth() == 0 || getHeight() == 0) return;
-        Layout l = game.layout;
-        float pad = 8 * getResources().getDisplayMetrics().density;
-        // Ylemmät kerrokset siirtyvät paksuutensa verran vasemmalle ja ylös.
-        float extra = TileArt.DEPTH * (l.layers + 1);
-        float cols = l.width / 2f + extra;
-        float rows = l.height / 2f * TileArt.ASPECT + extra;
-        float w = Math.min((getWidth() - 2 * pad) / cols, (getHeight() - 2 * pad) / rows);
+        float pad = 8 * density;
+        float w = Math.min((getWidth() - 2 * pad) / cols(), (getHeight() - 2 * pad) / rows());
         // Tabletilla laatat eivät kasva kohtuuttoman isoiksi.
-        w = Math.min(w, 96 * getResources().getDisplayMetrics().density);
-        if (w != tileW) {
-            for (int i = 0; i < cache.length; i++) cache[i] = null;
-        }
-        tileW = w;
-        originX = (getWidth() - cols * w) / 2f + l.layers * TileArt.DEPTH * w;
-        originY = (getHeight() - rows * w) / 2f + l.layers * TileArt.DEPTH * w;
+        fitW = Math.min(w, 96 * density);
+        zoom = 1;
+        place();
+        sharpen();
+    }
+
+    /** Pöydän koko laatan leveyksinä. Ylemmät kerrokset siirtyvät paksuutensa verran vasemmalle ja ylös. */
+    private float cols() {
+        return game.layout.width / 2f + TileArt.DEPTH * (game.layout.layers + 1);
+    }
+
+    private float rows() {
+        return game.layout.height / 2f * TileArt.ASPECT + TileArt.DEPTH * (game.layout.layers + 1);
+    }
+
+    /** Laskee laattojen paikat zoomauksesta ja pitää pöydän näkymän reunoissa kiinni. */
+    private void place() {
+        tileW = fitW * zoom;
+        boardX = keepInside(boardX, cols() * tileW, getWidth());
+        boardY = keepInside(boardY, rows() * tileW, getHeight());
+        originX = boardX + game.layout.layers * TileArt.DEPTH * tileW;
+        originY = boardY + game.layout.layers * TileArt.DEPTH * tileW;
+    }
+
+    private float keepInside(float start, float size, float room) {
+        float pad = 8 * density;
+        if (size + 2 * pad <= room + 1) return (room - size) / 2;
+        return Math.max(room - pad - size, Math.min(pad, start));
+    }
+
+    /** Piirtää laattojen kuvat uudelleen nykyiseen kokoon. Eleen aikana vanhoja kuvia venytetään. */
+    public void sharpen() {
+        float w = Math.min(tileW, Math.max(fitW, MAX_CACHED));
+        if (w == cacheW) return;
+        cacheW = w;
+        for (int i = 0; i < cache.length; i++) cache[i] = null;
+    }
+
+    /** Zoomaa niin, että kohta (x, y) pysyy paikallaan. */
+    public void zoomBy(float factor, float x, float y) {
+        if (game == null || fitW <= 0) return;
+        float max = Math.max(1, Math.min(MAX_ZOOM, 160 * density / fitW));
+        float next = Math.max(1, Math.min(max, zoom * factor));
+        boardX = x - (x - boardX) * next / zoom;
+        boardY = y - (y - boardY) * next / zoom;
+        zoom = next;
+        place();
+        invalidate();
+    }
+
+    float zoom() {
+        return zoom;
+    }
+
+    private boolean onScreen(int i) {
+        float x = left(game.layout.slots[i]), y = top(game.layout.slots[i]);
+        return x >= 0 && y >= 0 && x + tileW <= getWidth() && y + tileW * TileArt.ASPECT <= getHeight();
     }
 
     private float left(Layout.Slot s) {
@@ -135,12 +197,24 @@ public final class BoardView extends View {
 
     private Bitmap bitmap(int face) {
         if (cache[face] == null) {
-            int w = (int) Math.ceil(tileW * (1 + TileArt.DEPTH)) + 2;
-            int h = (int) Math.ceil(tileW * (TileArt.ASPECT + TileArt.DEPTH)) + 2;
+            int w = (int) Math.ceil(cacheW * (1 + TileArt.DEPTH)) + 2;
+            int h = (int) Math.ceil(cacheW * (TileArt.ASPECT + TileArt.DEPTH)) + 2;
             cache[face] = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-            art.drawTile(new Canvas(cache[face]), face, 1, 1, tileW);
+            art.drawTile(new Canvas(cache[face]), face, 1, 1, cacheW);
         }
         return cache[face];
+    }
+
+    private void drawTile(Canvas canvas, int face, float x, float y) {
+        if (cacheW == tileW) {
+            canvas.drawBitmap(bitmap(face), x - 1, y - 1, bitmapPaint);
+            return;
+        }
+        canvas.save();
+        canvas.translate(x, y);
+        canvas.scale(tileW / cacheW, tileW / cacheW);
+        canvas.drawBitmap(bitmap(face), -1, -1, bitmapPaint);
+        canvas.restore();
     }
 
     @Override
@@ -161,10 +235,13 @@ public final class BoardView extends View {
             }
         }
 
+        canvas.save();
+        canvas.clipRect(0, 0, getWidth(), getHeight());
         Layout.Slot[] slots = game.layout.slots;
         for (int i = 0; i < slots.length; i++) {
             if (!game.isPresent(i)) continue;
             float x = left(slots[i]), y = top(slots[i]);
+            if (x > getWidth() + d || y > getHeight() + d || x + w + 2 * d < 0 || y + h + 2 * d < 0) continue;
             if (i == shaking) {
                 float t = (now - shakeStart) / (float) SHAKE_MS;
                 if (t >= 1) {
@@ -182,7 +259,7 @@ public final class BoardView extends View {
                 x -= d * 0.6f;
                 y -= d * 0.6f;
             }
-            canvas.drawBitmap(bitmap(game.face(i)), x - 1, y - 1, bitmapPaint);
+            drawTile(canvas, game.face(i), x, y);
             rect.set(x, y, x + w, y + h);
             boolean hinted = hint != null && (hint[0] == i || hint[1] == i);
             if (i == selected || hinted) {
@@ -211,22 +288,62 @@ public final class BoardView extends View {
             canvas.save();
             canvas.scale(scale, scale, x + w / 2, y + h / 2);
             bitmapPaint.setAlpha((int) (255 * (1 - t)));
-            canvas.drawBitmap(bitmap(g.face), x - 1, y - 1, bitmapPaint);
+            drawTile(canvas, g.face, x, y);
             bitmapPaint.setAlpha(255);
             canvas.restore();
             animating = true;
         }
+        canvas.restore();
         if (animating) postInvalidateOnAnimation();
     }
 
     @Override
     public boolean onTouchEvent(MotionEvent e) {
         if (game == null || !isEnabled()) return false;
-        if (e.getActionMasked() == MotionEvent.ACTION_DOWN) return true;
-        if (e.getActionMasked() == MotionEvent.ACTION_UP) {
-            performClick();
-            tap(hitTest(e.getX(), e.getY()));
+        int action = e.getActionMasked();
+        // Nouseva sormi on vielä mukana tapahtumassa, mutta sitä ei enää lasketa.
+        int lifted = action == MotionEvent.ACTION_POINTER_UP ? e.getActionIndex() : -1;
+        int fingers = 0;
+        float x = 0, y = 0, span = 0;
+        for (int i = 0; i < e.getPointerCount(); i++) {
+            if (i == lifted) continue;
+            x += e.getX(i);
+            y += e.getY(i);
+            fingers++;
         }
+        x /= fingers;
+        y /= fingers;
+        for (int i = 0; i < e.getPointerCount(); i++) {
+            if (i != lifted) span += (float) Math.hypot(e.getX(i) - x, e.getY(i) - y) / fingers;
+        }
+
+        if (action == MotionEvent.ACTION_DOWN) {
+            moved = false;
+            downX = x;
+            downY = y;
+        } else if (action == MotionEvent.ACTION_POINTER_DOWN) {
+            moved = true;
+        } else if (action == MotionEvent.ACTION_MOVE) {
+            // Pieni liike on napautus, ja kokonaan näkyvää pöytää ei voi siirtää.
+            if (!moved && zoom > 1 && Math.hypot(x - downX, y - downY) > 10 * density) {
+                moved = true;
+            } else if (moved) {
+                boardX += x - lastX;
+                boardY += y - lastY;
+                zoomBy(fingers > 1 && lastSpan > density && span > density ? span / lastSpan : 1, x, y);
+            }
+        } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+            if (moved) {
+                sharpen();
+                invalidate();
+            } else if (action == MotionEvent.ACTION_UP) {
+                performClick();
+                tap(hitTest(x, y));
+            }
+        }
+        lastX = x;
+        lastY = y;
+        lastSpan = span;
         return true;
     }
 
