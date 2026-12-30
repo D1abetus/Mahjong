@@ -15,7 +15,10 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.WindowInsets;
 import android.widget.ImageButton;
+import android.widget.LinearLayout;
 import android.widget.TextView;
+
+import java.util.function.IntConsumer;
 
 /** Pienet apurit, joilla kaikki näkymät saavat valitun teeman ilmeen. */
 final class Ui {
@@ -81,6 +84,26 @@ final class Ui {
         mask.setCornerRadius(dp(c, 10));
         b.setBackground(new RippleDrawable(ColorStateList.valueOf(Theme.alpha(t.text, 50)), shape, mask));
         return b;
+    }
+
+    /** Vaihtoehdot vierekkäin, valittu korostettuna. */
+    static LinearLayout segments(Context c, Theme t, String[] labels, int chosen, IntConsumer pick) {
+        LinearLayout box = new LinearLayout(c);
+        int p = dp(c, 4);
+        box.setPadding(p, p, p, p);
+        box.setBackground(rounded(c, Theme.mix(t.bottom, t.isLight() ? t.text : 0xFF000000,
+                t.isLight() ? 0.1f : 0.3f), 10, 0));
+        for (int i = 0; i < labels.length; i++) {
+            TextView b = heading(c, labels[i], 15, t.text);
+            b.setGravity(Gravity.CENTER);
+            b.setMinHeight(dp(c, 44));
+            b.setBackground(rounded(c, i == chosen ? lineColor(t) : 0, 7, t.text));
+            b.setSelected(i == chosen);
+            int index = i;
+            b.setOnClickListener(v -> pick.accept(index));
+            box.addView(b, new LinearLayout.LayoutParams(0, -2, 1));
+        }
+        return box;
     }
 
     static Drawable rounded(Context c, int color, float radiusDp, int rippleColor) {

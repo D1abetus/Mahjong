@@ -8,7 +8,7 @@ public enum Level {
     EASY("Helppo", Game.UNLIMITED, Game.UNLIMITED),
     MEDIUM("Keskitaso", Game.UNLIMITED, Game.UNLIMITED),
     HARD("Vaikea", 3, 2),
-    EXPERT("Expert", 0, 1);
+    EXPERT("Ekspertti", 0, 1);
 
     public final String title;
     /** Montako vihjettä ja sekoitusta yhdessä pelissä saa käyttää. */
@@ -25,5 +25,10 @@ public enum Level {
             if (l.name().equals(name)) return l;
         }
         return MEDIUM;
+    }
+
+    /** Saako pelaaja nähdä, mitkä laatat ovat vapaita. */
+    public boolean showsFree() {
+        return this != EXPERT;
     }
 }

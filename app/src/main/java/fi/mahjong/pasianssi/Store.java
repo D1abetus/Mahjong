@@ -29,17 +29,21 @@ public final class Store {
             long best = prefs.getLong("best_" + l.id, 0);
             if (best > 0) {
                 setBest(l, Level.MEDIUM, best);
+                // Ennätys kertoo ainakin yhdestä voitosta.
+                add("played", l, Level.MEDIUM);
+                add("wins", l, Level.MEDIUM);
                 prefs.edit().putLong("best_" + l.id, 0).apply();
             }
         }
     }
 
-    public Level level() {
-        return Level.byName(prefs.getString("level", null));
+    /** Pohjalle viimeksi valittu vaikeustaso. */
+    public Level level(Layout layout) {
+        return Level.byName(prefs.getString("level_" + layout.id, null));
     }
 
-    public void setLevel(Level level) {
-        prefs.edit().putString("level", level.name()).apply();
+    public void setLevel(Layout layout, Level level) {
+        prefs.edit().putString("level_" + layout.id, level.name()).apply();
     }
 
     private static String key(String kind, Layout layout, Level level) {
@@ -110,6 +114,70 @@ public final class Store {
 
     public void setBest(Layout layout, Level level, long ms) {
         prefs.edit().putLong(key("best", layout, level), ms).apply();
+    }
+
+    /** Yhden pohjan ja tason tulokset. */
+    public static final class Stats {
+        public int played, wins, streak, longest;
+        public long best;
+    }
+
+    public Stats stats(Layout layout, Level level) {
+        Stats s = new Stats();
+        s.played = count("played", layout, level);
+        s.wins = count("wins", layout, level);
+        s.streak = count("streak", layout, level);
+        s.longest = count("longest", layout, level);
+        s.best = best(layout, level);
+        return s;
+    }
+
+    public void addWin(Layout layout, Level level, long ms) {
+        add("played", layout, level);
+        add("wins", layout, level);
+        add("streak", layout, level);
+        long streak = count("streak", layout, level);
+        if (streak > count("longest", layout, level)) set("longest", layout, level, streak);
+        long best = best(layout, level);
+        if (best == 0 || ms < best) setBest(layout, level, ms);
+    }
+
+    /** Kesken jätetty peli lasketaan häviöksi, kuten Pasianssissa. */
+    public void addLoss(Layout layout, Level level) {
+        add("played", layout, level);
+        set("streak", layout, level, 0);
+    }
+
+    /** Poistaa tulokset ja ennätykset. Keskeneräiset pelit ja asetukset säilyvät. */
+    public void resetStats() {
+        for (Layout layout : Layout.ALL) {
+            for (Level level : Level.values()) {
+                for (String kind : new String[]{"played", "wins", "streak", "longest", "best"}) {
+                    set(kind, layout, level, 0);
+                }
+            }
+        }
+    }
+
+    public Layout statsLayout() {
+        Layout layout = Layout.byId(prefs.getString("stats_layout", ""));
+        return layout == null ? Layout.PYRAMID : layout;
+    }
+
+    public void setStatsLayout(Layout layout) {
+        prefs.edit().putString("stats_layout", layout.id).apply();
+    }
+
+    private int count(String kind, Layout layout, Level level) {
+        return (int) prefs.getLong(key(kind, layout, level), 0);
+    }
+
+    private void add(String kind, Layout layout, Level level) {
+        set(kind, layout, level, count(kind, layout, level) + 1);
+    }
+
+    private void set(String kind, Layout layout, Level level, long value) {
+        prefs.edit().putLong(key(kind, layout, level), value).apply();
     }
 
     public static String time(long ms) {

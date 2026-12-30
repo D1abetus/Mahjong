@@ -1,7 +1,6 @@
 package fi.mahjong.pasianssi;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.res.Configuration;
 import android.os.Bundle;
@@ -12,11 +11,11 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
-/** Etusivu: jokaisella pohjalla on oma peli, jota voi jatkaa. Alla ohje ja asetukset. */
+/** Etusivu: jokaisella pohjalla on oma peli, jota voi jatkaa. Alla tilastot ja asetukset. */
 public final class HomeActivity extends Activity {
     private Store store;
     private Theme theme;
-    private Level level;
+    private ScrollView scroll;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -33,99 +32,86 @@ public final class HomeActivity extends Activity {
 
     private void build() {
         theme = store.theme();
-        level = store.level();
         boolean wide = getResources().getConfiguration().orientation
                 == Configuration.ORIENTATION_LANDSCAPE;
 
         LinearLayout column = new LinearLayout(this);
         column.setOrientation(LinearLayout.VERTICAL);
-        int pad = Ui.dp(this, 20);
-        column.setPadding(pad, pad, pad, pad);
-
-        if (!wide) {
-            LinearLayout.LayoutParams fan = new LinearLayout.LayoutParams(-2, -2);
-            fan.gravity = Gravity.CENTER_HORIZONTAL;
-            column.addView(new TileFan(this, theme), fan);
-        }
+        int side = Ui.dp(this, 20), ends = Ui.dp(this, 10);
+        column.setPadding(side, ends, side, ends);
         TextView title = Ui.heading(this, getString(R.string.app_name), 34, theme.text);
-        LinearLayout.LayoutParams levels = new LinearLayout.LayoutParams(-1, -2);
-        levels.bottomMargin = Ui.dp(this, 16);
+
         if (wide) {
             LinearLayout top = new LinearLayout(this);
             top.setGravity(Gravity.CENTER_VERTICAL);
             top.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
-            top.addView(levelPicker(), new LinearLayout.LayoutParams(Ui.dp(this, 440), -2));
-            levels.bottomMargin = Ui.dp(this, 12);
-            column.addView(top, levels);
+            top.addView(nav(), new LinearLayout.LayoutParams(Ui.dp(this, 300), -2));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+            lp.bottomMargin = Ui.dp(this, 8);
+            column.addView(top, lp);
+            for (int i = 0; i < Layout.ALL.length; i += 2) {
+                column.addView(line());
+                LinearLayout pair = new LinearLayout(this);
+                pair.addView(mode(Layout.ALL[i]), new LinearLayout.LayoutParams(0, -2, 1));
+                LinearLayout.LayoutParams right = new LinearLayout.LayoutParams(0, -2, 1);
+                right.leftMargin = Ui.dp(this, 28);
+                pair.addView(mode(Layout.ALL[i + 1]), right);
+                column.addView(pair);
+            }
         } else {
+            LinearLayout.LayoutParams fan = new LinearLayout.LayoutParams(-2, -2);
+            fan.gravity = Gravity.CENTER_HORIZONTAL;
+            column.addView(new TileFan(this, theme), fan);
             title.setGravity(Gravity.CENTER);
             title.setPadding(0, 0, 0, Ui.dp(this, 14));
             column.addView(title);
-            column.addView(levelPicker(), levels);
-        }
-
-        if (wide) {
-            column.addView(line());
-            LinearLayout modes = new LinearLayout(this);
-            for (Layout l : Layout.ALL) {
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
-                if (modes.getChildCount() > 0) lp.leftMargin = pad;
-                modes.addView(tallMode(l), lp);
-            }
-            column.addView(modes);
-        } else {
             for (Layout l : Layout.ALL) {
                 column.addView(line());
-                column.addView(rowMode(l));
+                column.addView(mode(l));
             }
+            column.addView(nav());
         }
-
-        LinearLayout nav = new LinearLayout(this);
-        View help = Ui.outlinedButton(this, getString(R.string.help), theme);
-        help.setOnClickListener(v -> Ui.show(help(this, theme), theme));
-        nav.addView(help, new LinearLayout.LayoutParams(0, -2, 1));
-        View settings = Ui.outlinedButton(this, getString(R.string.settings), theme);
-        settings.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
-        LinearLayout.LayoutParams second = new LinearLayout.LayoutParams(0, -2, 1);
-        second.leftMargin = Ui.dp(this, 12);
-        nav.addView(settings, second);
-        LinearLayout.LayoutParams navParams = new LinearLayout.LayoutParams(-1, -2);
-        navParams.topMargin = Ui.dp(this, 4);
-        column.addView(nav, navParams);
 
         // Sisältö on keskellä näyttöä; pienellä näytöllä sitä voi vierittää.
         FrameLayout center = new FrameLayout(this);
         int max = Ui.dp(this, wide ? 860 : 560);
         int width = getResources().getDisplayMetrics().widthPixels - Ui.dp(this, 100) < max ? -1 : max;
         center.addView(column, new FrameLayout.LayoutParams(width, -2, Gravity.CENTER));
-        ScrollView scroll = new ScrollView(this);
+        int scrolled = scroll == null ? 0 : scroll.getScrollY();
+        scroll = new ScrollView(this);
         scroll.setFillViewport(true);
         scroll.addView(center);
         FrameLayout root = new FrameLayout(this);
         root.addView(scroll);
         Ui.setContent(this, root, theme);
+        ScrollView current = scroll;
+        current.post(() -> current.scrollTo(0, scrolled));
     }
 
-    /** Vaikeustaso koskee kaikkia pohjia. Joka tasolla on omat pelit ja ennätykset. */
-    private View levelPicker() {
-        LinearLayout box = new LinearLayout(this);
-        int p = Ui.dp(this, 4);
-        box.setPadding(p, p, p, p);
-        box.setBackground(Ui.rounded(this, Theme.mix(theme.bottom,
-                theme.isLight() ? theme.text : 0xFF000000, theme.isLight() ? 0.1f : 0.3f), 10, 0));
-        for (Level l : Level.values()) {
-            boolean chosen = l == level;
-            TextView b = chosen ? Ui.heading(this, l.title, 15, theme.text)
-                    : Ui.text(this, l.title, 15, theme.muted, false);
-            b.setGravity(Gravity.CENTER);
-            b.setMinHeight(Ui.dp(this, 44));
-            b.setBackground(Ui.rounded(this, chosen ? Ui.lineColor(theme) : 0, 7, theme.text));
-            b.setSelected(chosen);
-            b.setOnClickListener(v -> {
-                store.setLevel(l);
-                build();
-            });
-            box.addView(b, new LinearLayout.LayoutParams(0, -2, 1));
+    private View nav() {
+        LinearLayout nav = new LinearLayout(this);
+        View stats = Ui.outlinedButton(this, getString(R.string.stats), theme);
+        stats.setOnClickListener(v -> startActivity(new Intent(this, StatsActivity.class)));
+        nav.addView(stats, new LinearLayout.LayoutParams(0, -2, 1));
+        View settings = Ui.outlinedButton(this, getString(R.string.settings), theme);
+        settings.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
+        LinearLayout.LayoutParams second = new LinearLayout.LayoutParams(0, -2, 1);
+        second.leftMargin = Ui.dp(this, 12);
+        nav.addView(settings, second);
+        return nav;
+    }
+
+    /** Pohjan oma vaikeustaso. Joka tasolla on omat pelit ja ennätykset. */
+    private View levelPicker(Layout layout, Level level) {
+        Level[] levels = Level.values();
+        String[] titles = new String[levels.length];
+        for (int i = 0; i < levels.length; i++) titles[i] = levels[i].title;
+        LinearLayout box = Ui.segments(this, theme, titles, level.ordinal(), i -> {
+            store.setLevel(layout, levels[i]);
+            build();
+        });
+        for (int i = 0; i < levels.length; i++) {
+            box.getChildAt(i).setContentDescription(layout.name + ", " + titles[i]);
         }
         return box;
     }
@@ -137,47 +123,36 @@ public final class HomeActivity extends Activity {
         return line;
     }
 
-    /** Pystynäkymän rivi: pohjan kuva, nimi ja kuvaus sekä painike oikealla. */
-    private View rowMode(Layout l) {
+    /** Pohjan kuva, nimi, tilanne ja painike sekä niiden alla vaikeustaso. */
+    private View mode(Layout l) {
+        Level level = store.level(l);
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(0, Ui.dp(this, 14), 0, Ui.dp(this, 14));
         row.addView(new LayoutPreview(this, theme, l),
                 new LinearLayout.LayoutParams(Ui.dp(this, 52), Ui.dp(this, 52)));
         LinearLayout labels = new LinearLayout(this);
         labels.setOrientation(LinearLayout.VERTICAL);
         labels.setPadding(Ui.dp(this, 14), 0, Ui.dp(this, 12), 0);
         labels.addView(Ui.heading(this, l.name, 21, theme.text));
-        labels.addView(Ui.text(this, detail(l), 15, theme.muted, false));
+        labels.addView(Ui.text(this, detail(l, level), 15, theme.muted, false));
         row.addView(labels, new LinearLayout.LayoutParams(0, -2, 1));
-        row.addView(playButton(l), new LinearLayout.LayoutParams(Ui.dp(this, 104), -2));
-        return row;
-    }
+        row.addView(playButton(l, level), new LinearLayout.LayoutParams(Ui.dp(this, 104), -2));
 
-    /** Vaakanäkymän sarake: samat asiat allekkain. */
-    private View tallMode(Layout l) {
         LinearLayout mode = new LinearLayout(this);
         mode.setOrientation(LinearLayout.VERTICAL);
-        mode.setPadding(0, Ui.dp(this, 14), 0, Ui.dp(this, 14));
-        LinearLayout.LayoutParams image =
-                new LinearLayout.LayoutParams(Ui.dp(this, 60), Ui.dp(this, 52));
-        image.bottomMargin = Ui.dp(this, 8);
-        mode.addView(new LayoutPreview(this, theme, l), image);
-        mode.addView(Ui.heading(this, l.name, 21, theme.text));
-        TextView detail = Ui.text(this, detail(l), 15, theme.muted, false);
-        // Sama korkeus joka sarakkeessa, jotta painikkeet ovat samalla tasolla.
-        detail.setMinHeight(Ui.dp(this, 66));
-        mode.addView(detail);
-        mode.addView(playButton(l));
+        mode.setPadding(0, Ui.dp(this, 12), 0, Ui.dp(this, 12));
+        mode.addView(row);
+        LinearLayout.LayoutParams picker = new LinearLayout.LayoutParams(-1, -2);
+        picker.topMargin = Ui.dp(this, 10);
+        mode.addView(levelPicker(l, level), picker);
         return mode;
     }
 
-    private String detail(Layout l) {
+    private String detail(Layout l, Level level) {
         Game saved = store.game(l, level);
-        String text = saved != null && saved.canUndo()
-                ? getString(R.string.home_left, saved.remaining()) : getString(about(l));
+        if (saved != null) return getString(R.string.home_unfinished, Store.time(saved.elapsedMs));
         long best = store.best(l, level);
-        return best > 0 ? text + "\n" + getString(R.string.home_best, Store.time(best)) : text;
+        return best > 0 ? getString(R.string.home_best, Store.time(best)) : getString(about(l));
     }
 
     private static int about(Layout l) {
@@ -187,7 +162,7 @@ public final class HomeActivity extends Activity {
         return R.string.about_quick;
     }
 
-    private View playButton(Layout l) {
+    private View playButton(Layout l, Level level) {
         String label = getString(store.game(l, level) != null ? R.string.home_continue : R.string.home_play);
         View b = Ui.primaryButton(this, label, theme);
         b.setContentDescription(label + ", " + l.name);
@@ -195,10 +170,5 @@ public final class HomeActivity extends Activity {
                 new Intent(this, GameActivity.class).putExtra(GameActivity.EXTRA_LAYOUT, l.id)
                         .putExtra(GameActivity.EXTRA_LEVEL, level.name())));
         return b;
-    }
-
-    static AlertDialog.Builder help(Activity a, Theme t) {
-        return Ui.dialog(a, t).setTitle(R.string.help).setMessage(R.string.help_text)
-                .setPositiveButton(R.string.ok, null);
     }
 }

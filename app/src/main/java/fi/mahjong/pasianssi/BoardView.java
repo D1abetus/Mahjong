@@ -85,6 +85,10 @@ public final class BoardView extends View {
         invalidate();
     }
 
+    boolean dimsBlocked() {
+        return dimBlocked;
+    }
+
     public void setDimBlocked(boolean dim) {
         dimBlocked = dim;
         invalidate();

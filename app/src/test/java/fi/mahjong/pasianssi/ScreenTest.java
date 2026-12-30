@@ -187,7 +187,7 @@ public class ScreenTest {
             }
             assertTrue(a.game.isWon());
             assertNull(store.game(l, Level.MEDIUM));
-            assertTrue(store.best(l, Level.MEDIUM) >= 0);
+            assertEquals(1, store.stats(l, Level.MEDIUM).wins);
             assertEquals("Pöytä on tyhjä!",
                     Shadows.shadowOf(ShadowAlertDialog.getLatestAlertDialog()).getTitle().toString());
         }
@@ -261,8 +261,12 @@ public class ScreenTest {
     }
 
     @Test
-    public void expertHasNoHintAndOneShuffle() throws Exception {
+    public void expertHasNoHintNoFreeTilesAndOneShuffle() throws Exception {
+        // Asetuksista päälle jätetty tummennus ei saa paljastaa vapaita laattoja.
+        store.setDimBlocked(true);
         GameActivity a = resume(Game.deal(Layout.PYRAMID, Level.EXPERT, new Random(3)));
+        assertFalse(a.board.dimsBlocked());
+        assertNull(find(a.getWindow().getDecorView(), "Vapaat"));
         View root = a.getWindow().getDecorView();
         assertNull(find(root, "Vihje"));
         assertNull(find(root, "Vihje (0)"));
@@ -291,16 +295,73 @@ public class ScreenTest {
     public void levelIsChosenOnHomePage() throws Exception {
         store.setHelpSeen();
         HomeActivity h = Robolectric.setupActivity(HomeActivity.class);
+        // Ensimmäinen valitsin kuuluu Pyramidille, eikä se muuta muita pohjia.
         click(h, "Vaikea");
-        assertEquals(Level.HARD, store.level());
-        shoot(h, "home-hard");
+        assertEquals(Level.HARD, store.level(Layout.PYRAMID));
+        assertEquals(Level.MEDIUM, store.level(Layout.TURTLE));
+        store.setLevel(Layout.QUICK, Level.EXPERT);
         click(h, "Pelaa");
         Intent i = Shadows.shadowOf(h).getNextStartedActivity();
-        GameActivity a = Robolectric.buildActivity(GameActivity.class, i).setup().get();
+        ActivityController<GameActivity> c = Robolectric.buildActivity(GameActivity.class, i).setup();
+        GameActivity a = c.get();
         assertEquals(Level.HARD, a.game.level);
         assertNotNull(find(a.getWindow().getDecorView(), "Pyramidi, Vaikea"));
         click(a, "Vihje (3)");
         assertEquals(2, a.game.hintsLeft());
+        c.pause();
+        h = Robolectric.setupActivity(HomeActivity.class);
+        shoot(h, "home-hard");
+        assertNotNull(find(h.getWindow().getDecorView(), "Kesken, aika 0:10"));
+    }
+
+    @Test
+    public void statsAreCountedShownAndReset() throws Exception {
+        Layout l = Layout.PYRAMID;
+        store.addWin(l, Level.HARD, 700_000);
+        store.addWin(l, Level.HARD, 600_000);
+        store.addLoss(l, Level.HARD);
+        store.addWin(l, Level.HARD, 3_800_000);
+        Store.Stats s = store.stats(l, Level.HARD);
+        assertEquals(4, s.played);
+        assertEquals(3, s.wins);
+        assertEquals(1, s.streak);
+        assertEquals(2, s.longest);
+        assertEquals(600_000, s.best);
+        assertEquals(0, store.stats(l, Level.EASY).played);
+
+        // Aloitettu peli on uuden alkaessa häviö, koskematon ei.
+        GameActivity a = resume(Game.deal(l, Level.EASY, new Random(1)));
+        click(a, "Uusi");
+        assertEquals(0, store.stats(l, Level.EASY).played);
+        int[] p = a.game.availablePairs().get(0);
+        tap(a.board, p[0]);
+        tap(a.board, p[1]);
+        click(a, "Uusi");
+        ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals(1, store.stats(l, Level.EASY).played);
+        assertEquals(0, store.stats(l, Level.EASY).wins);
+
+        StatsActivity view = Robolectric.setupActivity(StatsActivity.class);
+        assertNotNull(find(view.getWindow().getDecorView(), "75 %"));
+        assertNotNull(find(view.getWindow().getDecorView(), "10:00"));
+        shoot(view, "stats");
+        click(view, "Linna");
+        assertNull(find(view.getWindow().getDecorView(), "75 %"));
+
+        SettingsActivity settings = Robolectric.setupActivity(SettingsActivity.class);
+        click(settings, "Nollaa tilasto");
+        AlertDialog d = ShadowAlertDialog.getLatestAlertDialog();
+        assertEquals("Oletko varma?", Shadows.shadowOf(d).getTitle().toString());
+        d.getButton(AlertDialog.BUTTON_NEGATIVE).performClick();
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals(4, store.stats(l, Level.HARD).played);
+        click(settings, "Nollaa tilasto");
+        ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals(0, store.stats(l, Level.HARD).played);
+        assertEquals(0, store.best(l, Level.HARD));
+        assertNotNull(store.game(l, Level.EASY));
     }
 
     @Test

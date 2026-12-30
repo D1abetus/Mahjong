@@ -47,6 +47,7 @@ public final class GameActivity extends Activity {
     private long resumedAt;
     private boolean running;
     private int hintIndex;
+    private String wonText;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -69,7 +70,7 @@ public final class GameActivity extends Activity {
         build();
         if (!store.helpSeen()) {
             // Merkitään nähdyksi vasta suljettaessa, koska näytön kääntyminen luo näkymän uudelleen.
-            showDialog(HomeActivity.help(this, theme)
+            showDialog(Ui.dialog(this, theme).setTitle(R.string.help).setMessage(R.string.help_text)
                     .setPositiveButton(R.string.ok, (d, w) -> store.setHelpSeen())
                     .setOnCancelListener(d -> store.setHelpSeen()));
         }
@@ -104,8 +105,9 @@ public final class GameActivity extends Activity {
         View restart = action(R.drawable.ic_new, R.string.restart, v -> confirmRestart());
         List<View> buttons = new ArrayList<>(
                 Arrays.asList(undoButton, hintButton, shuffleButton, freeButton, restart));
-        // Expertissä vihjettä ei ole lainkaan.
+        // Ekspertissä ei ole vihjettä eikä vapaiden laattojen näyttöä.
         if (game.level.hints == 0) buttons.remove(hintButton);
+        if (!game.level.showsFree()) buttons.remove(freeButton);
 
         if (landscape) {
             root.setOrientation(LinearLayout.HORIZONTAL);
@@ -170,7 +172,7 @@ public final class GameActivity extends Activity {
     }
 
     private void updateFreeButton() {
-        boolean on = store.dimBlocked();
+        boolean on = store.dimBlocked() && game.level.showsFree();
         board.setDimBlocked(on);
         LinearLayout b = (LinearLayout) freeButton;
         int color = on ? theme.accent : theme.text;
@@ -260,6 +262,7 @@ public final class GameActivity extends Activity {
             stopClock();
             store.setGame(game.layout, game.level, null);
             update();
+            recordWin();
             showWon();
         } else {
             update();
@@ -321,6 +324,7 @@ public final class GameActivity extends Activity {
 
     private void restart() {
         stopClock();
+        if (!game.isWon() && game.canUndo()) store.addLoss(game.layout, game.level);
         game = Game.deal(game.layout, game.level, random);
         store.setGame(game.layout, game.level, game);
         hintIndex = 0;
@@ -345,18 +349,21 @@ public final class GameActivity extends Activity {
                 .setNeutralButton(R.string.restart_confirm, (d, w) -> restart()));
     }
 
-    private void showWon() {
+    /** Kirjaa voiton kerran; ikkuna voidaan näyttää uudelleen, kun peliin palataan. */
+    private void recordWin() {
         long time = game.elapsedMs, best = store.best(game.layout, game.level);
-        String text;
         if (best == 0) {
-            text = getString(R.string.won_text, Store.time(time));
-        } else if (time <= best) {
-            text = getString(R.string.won_best, Store.time(time));
+            wonText = getString(R.string.won_text, Store.time(time));
+        } else if (time < best) {
+            wonText = getString(R.string.won_best, Store.time(time));
         } else {
-            text = getString(R.string.won_text_with_best, Store.time(time), Store.time(best));
+            wonText = getString(R.string.won_text_with_best, Store.time(time), Store.time(best));
         }
-        if (best == 0 || time < best) store.setBest(game.layout, game.level, time);
-        showDialog(Ui.dialog(this, theme).setTitle(R.string.won_title).setMessage(text)
+        store.addWin(game.layout, game.level, time);
+    }
+
+    private void showWon() {
+        showDialog(Ui.dialog(this, theme).setTitle(R.string.won_title).setMessage(wonText)
                 .setCancelable(false)
                 .setPositiveButton(R.string.play_again, (d, w) -> restart())
                 .setNegativeButton(R.string.to_home, (d, w) -> finish()));

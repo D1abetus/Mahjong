@@ -47,6 +47,15 @@ public final class SettingsActivity extends Activity {
         column.addView(toggle(R.string.settings_haptics, store.haptics(),
                 (b, on) -> store.setHaptics(on)));
 
+        heading(column, R.string.settings_stats);
+        View reset = Ui.outlinedButton(this, getString(R.string.stats_reset), theme);
+        reset.setOnClickListener(v -> Ui.show(Ui.dialog(this, theme)
+                .setTitle(R.string.stats_reset_title)
+                .setMessage(R.string.stats_reset_text)
+                .setPositiveButton(R.string.stats_reset_confirm, (d, w) -> store.resetStats())
+                .setNegativeButton(R.string.cancel, null), theme));
+        column.addView(reset, new LinearLayout.LayoutParams(-1, -2));
+
         heading(column, R.string.settings_update);
         updateStatus = Ui.text(this, getString(R.string.settings_version, installedVersion()),
                 15, theme.muted, false);

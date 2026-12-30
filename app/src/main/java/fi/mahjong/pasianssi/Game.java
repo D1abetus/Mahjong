@@ -50,7 +50,7 @@ public final class Game {
     }
 
     public static Game deal(Layout layout, Level level, Random random) {
-        // Helpossa ja Expertissä tehdään monta jakoa ja valitaan niistä helpoin tai vaikein.
+        // Helpossa ja Ekspertissä tehdään monta jakoa ja valitaan niistä helpoin tai vaikein.
         int candidates = level == Level.EASY ? 8 : level == Level.EXPERT ? 12 : 1;
         int[] best = null;
         double bestScore = 0;

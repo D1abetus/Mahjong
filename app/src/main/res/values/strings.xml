@@ -4,16 +4,28 @@
 
     <string name="home_play">Pelaa</string>
     <string name="home_continue">Jatka</string>
-    <string name="home_left">%1$d laattaa jäljellä</string>
+    <string name="home_unfinished">Kesken, aika %1$s</string>
     <string name="home_best">Paras aika %1$s</string>
     <string name="about_pyramid">144 laattaa, neljä kerrosta</string>
     <string name="about_turtle">144 laattaa, perinteinen</string>
     <string name="about_castle">144 laattaa ja neljä tornia</string>
     <string name="about_quick">72 laattaa, nopea peli</string>
+    <string name="stats">Tilastot</string>
+    <string name="stats_played">Pelatut</string>
+    <string name="stats_wins">Voitot</string>
+    <string name="stats_rate">Voitto-%</string>
+    <string name="stats_best">Paras aika</string>
+    <string name="stats_streak">Voittoputki</string>
+    <string name="stats_longest">Pisin putki</string>
+    <string name="settings_stats">Tilasto</string>
+    <string name="stats_reset">Nollaa tilasto</string>
+    <string name="stats_reset_title">Oletko varma?</string>
+    <string name="stats_reset_text">Kaikki tilastot ja ennätykset poistetaan. Keskeneräiset pelit ja asetukset säilyvät.</string>
+    <string name="stats_reset_confirm">Nollaa</string>
     <string name="settings">Asetukset</string>
     <string name="help">Ohje</string>
     <string name="back">Takaisin</string>
-    <string name="help_text">Poista laatat pareittain, kunnes pöytä on tyhjä.\n\nLaatan voi ottaa, kun sen päällä ei ole toista laattaa ja sen vasen tai oikea sivu on auki.\n\nPariksi käy samanlainen laatta. Kukat käyvät pariksi keskenään, ja niin käyvät vuodenajatkin.\n\nVihje lisää aikaan 10 sekuntia ja sekoitus 30 sekuntia. Uuden vihjeen saa 30 sekunnin kuluttua edellisestä.\n\nVaikeustaso valitaan etusivulla. Vaikeassa on 3 vihjettä ja 2 sekoitusta, Expertissä 1 sekoitus eikä yhtään vihjettä.</string>
+    <string name="help_text">Poista laatat pareittain, kunnes pöytä on tyhjä.\n\nLaatan voi ottaa, kun sen päällä ei ole toista laattaa ja sen vasen tai oikea sivu on auki.\n\nPariksi käy samanlainen laatta. Kukat käyvät pariksi keskenään, ja niin käyvät vuodenajatkin.\n\nVihje lisää aikaan 10 sekuntia ja sekoitus 30 sekuntia. Uuden vihjeen saa 30 sekunnin kuluttua edellisestä.\n\nJokaisen pohjan vaikeustaso valitaan etusivulla. Vaikeassa on 3 vihjettä ja 2 sekoitusta, Ekspertissä on 1 sekoitus, eikä Vihje- eikä Vapaat-painiketta ole.</string>
     <string name="ok">Selvä</string>
     <string name="cancel">Peruuta</string>
 
@@ -28,7 +40,7 @@
     <string name="status">%1$d laattaa, %2$d paria vapaana</string>
 
     <string name="restart_title">Aloitetaanko uusi peli?</string>
-    <string name="restart_text">Nykyinen peli päättyy.</string>
+    <string name="restart_text">Kesken jäänyt peli lasketaan häviöksi.</string>
     <string name="restart_confirm">Aloita uusi</string>
     <string name="stuck_title">Ei enää siirtoja</string>
     <string name="stuck_text_no_shuffle">Yhtään paria ei ole vapaana, ja sekoitukset on käytetty. Kumoa siirtoja ja kokeile toista järjestystä.</string>
