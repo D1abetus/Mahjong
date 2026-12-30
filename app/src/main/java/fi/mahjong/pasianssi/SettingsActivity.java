@@ -1,11 +1,9 @@
 package fi.mahjong.pasianssi;
 
 import android.app.Activity;
-import android.content.ActivityNotFoundException;
-import android.content.Intent;
+import android.app.AlertDialog;
 import android.content.res.ColorStateList;
 import android.graphics.drawable.GradientDrawable;
-import android.net.Uri;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
@@ -22,13 +20,26 @@ public final class SettingsActivity extends Activity {
     private Store store;
     private Theme theme;
     private ScrollView scroll;
-    private TextView updateStatus, updateButton;
+    /** Avoin päivitysikkuna tai null. */
+    private AlertDialog updateDialog;
+    private String newVersion;
+    private final Updater.Listener updates = this::showProgress;
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         store = new Store(this);
         build(0);
+        Updater.listener = updates;
+        // Näytön kääntyminen luo näkymän uudelleen, mutta lataus jatkuu.
+        if (Updater.isInstalling()) updateWindow(getString(R.string.update_loading), 0, null);
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (Updater.listener == updates) Updater.listener = null;
+        if (updateDialog != null) updateDialog.dismiss();
+        super.onDestroy();
     }
 
     private void build(int scrollY) {
@@ -55,14 +66,13 @@ public final class SettingsActivity extends Activity {
         column.addView(reset, new LinearLayout.LayoutParams(-1, -2));
 
         heading(column, R.string.settings_update);
-        updateStatus = Ui.text(this, getString(R.string.settings_version, installedVersion()),
+        TextView version = Ui.text(this, getString(R.string.settings_version, installedVersion()),
                 15, theme.muted, false);
-        updateStatus.setPadding(0, 0, 0, Ui.dp(this, 12));
-        updateStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        column.addView(updateStatus);
-        updateButton = Ui.primaryButton(this, getString(R.string.update_check), theme);
-        updateButton.setOnClickListener(v -> checkUpdate());
-        column.addView(updateButton, new LinearLayout.LayoutParams(-1, -2));
+        version.setPadding(0, 0, 0, Ui.dp(this, 12));
+        column.addView(version);
+        View check = Ui.primaryButton(this, getString(R.string.update_check), theme);
+        check.setOnClickListener(v -> checkUpdate());
+        column.addView(check, new LinearLayout.LayoutParams(-1, -2));
 
         LinearLayout bar = new LinearLayout(this);
         bar.setGravity(Gravity.CENTER_VERTICAL);
@@ -140,41 +150,70 @@ public final class SettingsActivity extends Activity {
         return s;
     }
 
+    /** Päivitysikkuna, jossa on Sulje ja halutessa toinen painike. */
+    private void updateWindow(String text, int label, Runnable action) {
+        if (updateDialog != null) updateDialog.dismiss();
+        AlertDialog.Builder b = Ui.dialog(this, theme).setTitle(R.string.update).setMessage(text)
+                .setNegativeButton(R.string.close, (d, w) -> updateDialog = null)
+                .setOnCancelListener(d -> updateDialog = null);
+        if (action != null) b.setPositiveButton(label, (d, w) -> action.run());
+        updateDialog = Ui.show(b, theme);
+    }
+
     private void checkUpdate() {
-        updateButton.setEnabled(false);
-        updateButton.setAlpha(0.5f);
-        updateStatus.setText(R.string.update_checking);
-        // Jos teema vaihtuu kesken haun, näkymät vaihtuvat; päivitetään aina nykyisiä.
+        updateWindow(getString(R.string.update_checking), 0, null);
+        AlertDialog checking = updateDialog;
         UpdateChecker.check(getString(R.string.update_repo), installedVersion(), r -> {
-            if (!isDestroyed()) showResult(r);
+            // Vastausta ei näytetä, jos ikkuna on jo suljettu.
+            if (!isDestroyed() && updateDialog == checking) showResult(r);
         });
     }
 
     void showResult(UpdateChecker.Result r) {
-        updateButton.setEnabled(true);
-        updateButton.setAlpha(1);
         switch (r.status) {
             case NEWER:
-                updateStatus.setText(getString(R.string.update_available, r.version));
-                updateButton.setText(getString(R.string.update_download, r.version));
-                updateButton.setOnClickListener(v -> open(r.url));
+                newVersion = r.version;
+                offerUpdate();
                 break;
             case UP_TO_DATE:
-                updateStatus.setText(R.string.update_latest);
+                updateWindow(getString(R.string.update_latest, installedVersion()), 0, null);
                 break;
             case NO_RELEASES:
-                updateStatus.setText(R.string.update_none);
+                updateWindow(getString(R.string.update_none), 0, null);
                 break;
             default:
-                updateStatus.setText(R.string.update_error);
+                updateWindow(getString(R.string.update_error), R.string.retry, this::checkUpdate);
         }
     }
 
-    private void open(String url) {
-        try {
-            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
-        } catch (ActivityNotFoundException e) {
-            updateStatus.setText(R.string.update_no_browser);
+    private void offerUpdate() {
+        updateWindow(getString(R.string.update_available, newVersion), R.string.update_install, this::installUpdate);
+    }
+
+    private void installUpdate() {
+        updateWindow(getString(R.string.update_loading), 0, null);
+        Updater.install(this);
+    }
+
+    private void showProgress(Updater.State state, int percent) {
+        if (updateDialog == null) return;
+        switch (state) {
+            case PROGRESS:
+                updateDialog.setMessage(getString(R.string.update_percent, percent));
+                break;
+            case CONFIRM:
+                updateWindow(getString(R.string.update_confirm), R.string.retry, this::installUpdate);
+                break;
+            case CANCELLED:
+                if (newVersion != null) {
+                    offerUpdate();
+                } else {
+                    updateDialog.dismiss();
+                    updateDialog = null;
+                }
+                break;
+            default:
+                updateWindow(getString(R.string.update_failed), R.string.retry, this::installUpdate);
         }
     }
 

@@ -23,6 +23,8 @@ public class AlertDialog implements DialogInterface {
     private final Button[] buttons = new Button[3];
     public FrameLayout root;
     public boolean cancelable;
+    private TextView message;
+    public void setMessage(CharSequence s) { message.setText(s.toString()); Host.requestLayout(); }
     private DialogInterface.OnCancelListener cancel;
     public void cancel() { dismiss(); if (cancel != null) cancel.onCancel(this); }
 
@@ -90,6 +92,7 @@ public class AlertDialog implements DialogInterface {
             m.setTextSize(16);
             m.setTextColor(ink);
             m.setPadding((int) (24 * dp), (int) (20 * dp), (int) (24 * dp), (int) (8 * dp));
+            d.message = m;
             box.addView(m);
             LinearLayout bar = new LinearLayout(a);
             bar.setGravity(Gravity.CENTER_VERTICAL);

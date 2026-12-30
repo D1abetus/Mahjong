@@ -54,7 +54,7 @@ sourceSets.main.java {
     srcDir generateR
     srcDir new File(appMain, 'java')
     // Verkkohaku tehdään selaimessa eri tavalla; korvike on tämän moduulin lähteissä.
-    exclude { it.file.path.replace('\\', '/').endsWith('app/src/main/java/fi/mahjong/pasianssi/UpdateChecker.java') }
+    exclude { it.file.path.replace('\\', '/') ==~ '.*app/src/main/java/fi/mahjong/pasianssi/Update(r|Checker)[.]java' }
 }
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 

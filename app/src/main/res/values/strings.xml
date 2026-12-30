@@ -59,11 +59,17 @@
     <string name="settings_update">Päivitykset</string>
     <string name="settings_version">Asennettu versio %1$s</string>
     <string name="update_check">Tarkista päivitykset</string>
+    <string name="update">Päivitys</string>
     <string name="update_checking">Tarkistetaan…</string>
-    <string name="update_latest">Sinulla on uusin versio.</string>
+    <string name="update_latest">Sinulla on uusin versio (%1$s).</string>
     <string name="update_none">Päivityksiä ei ole vielä julkaistu.</string>
-    <string name="update_error">Tarkistus ei onnistunut. Tarkista verkkoyhteys ja yritä uudelleen.</string>
-    <string name="update_available">Versio %1$s on saatavilla.</string>
-    <string name="update_download">Lataa versio %1$s</string>
-    <string name="update_no_browser">Laitteesta ei löytynyt selainta latausta varten.</string>
+    <string name="update_error">Päivityksiä ei voitu tarkistaa. Katso, että puhelin on verkossa.</string>
+    <string name="update_available">Uusi versio %1$s on saatavilla. Peli sulkeutuu asennuksen ajaksi. Avaa se sitten uudelleen, niin voit jatkaa samasta kohdasta.</string>
+    <string name="update_install">Päivitä</string>
+    <string name="update_loading">Ladataan päivitystä…</string>
+    <string name="update_percent">Ladataan päivitystä… %1$d %%</string>
+    <string name="update_confirm">Hyväksy asennus puhelimen omassa ikkunassa. Jos puhelin kysyy lupaa asentaa sovelluksia Mahjongista, salli se.</string>
+    <string name="update_failed">Päivitys ei onnistunut. Peli toimii entiseen tapaan.</string>
+    <string name="close">Sulje</string>
+    <string name="retry">Yritä uudelleen</string>
 </resources>

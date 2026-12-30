@@ -6,6 +6,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageInstaller;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.os.Looper;
@@ -26,8 +27,10 @@ import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.shadows.ShadowAlertDialog;
 
+import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
@@ -112,14 +115,58 @@ public class ScreenTest {
     @Config(qualifiers = "w411dp-h1300dp-port-420dpi")
     public void updateResultsAreShown() throws Exception {
         SettingsActivity s = Robolectric.setupActivity(SettingsActivity.class);
-        s.showResult(new UpdateChecker.Result(UpdateChecker.Status.NO_RELEASES, null, null));
-        assertNotNull(find(s.getWindow().getDecorView(), "Päivityksiä ei ole vielä julkaistu."));
-        s.showResult(new UpdateChecker.Result(UpdateChecker.Status.NEWER, "1.2",
-                "https://github.com/a/b/releases/download/v1.2/Mahjong.apk"));
         shoot(s, "settings-update");
-        click(s, "Lataa versio 1.2");
-        assertEquals("https://github.com/a/b/releases/download/v1.2/Mahjong.apk",
-                Shadows.shadowOf(s).getNextStartedActivity().getDataString());
+        s.showResult(new UpdateChecker.Result(UpdateChecker.Status.NO_RELEASES, null, null, 0));
+        assertEquals("Päivityksiä ei ole vielä julkaistu.", message());
+        s.showResult(new UpdateChecker.Result(UpdateChecker.Status.NEWER, "9.0", "", 1));
+        assertTrue(message().startsWith("Uusi versio 9.0 on saatavilla."));
+
+        // Käyttäjä peruu Androidin kysymyksen: päivitystä tarjotaan uudelleen.
+        Intent question = new Intent("kysymys");
+        answer(PackageInstaller.STATUS_PENDING_USER_ACTION, question);
+        assertTrue(message().startsWith("Hyväksy asennus"));
+        assertEquals("kysymys", Shadows.shadowOf(RuntimeEnvironment.getApplication())
+                .getNextStartedActivity().getAction());
+        answer(PackageInstaller.STATUS_FAILURE_ABORTED, null);
+        assertTrue(message().startsWith("Uusi versio 9.0 on saatavilla."));
+        answer(PackageInstaller.STATUS_FAILURE_CONFLICT, null);
+        assertTrue(message().startsWith("Päivitys ei onnistunut."));
+
+        // Suljettu ikkuna ei avaudu itsestään.
+        AlertDialog d = ShadowAlertDialog.getLatestAlertDialog();
+        d.getButton(AlertDialog.BUTTON_NEGATIVE).performClick();
+        answer(PackageInstaller.STATUS_FAILURE, null);
+        assertSame(d, ShadowAlertDialog.getLatestAlertDialog());
+        assertFalse(d.isShowing());
+    }
+
+    private static String message() {
+        return Shadows.shadowOf(ShadowAlertDialog.getLatestAlertDialog()).getMessage().toString();
+    }
+
+    private void answer(int status, Intent question) {
+        new Updater().onReceive(app, new Intent().putExtra(PackageInstaller.EXTRA_STATUS, status)
+                .putExtra(Intent.EXTRA_INTENT, question));
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+    }
+
+    @Test
+    public void updateIsGivenToInstallerOnlyWhenWhole() throws Exception {
+        List<Integer> percents = new ArrayList<>();
+        Updater.listener = (state, percent) -> percents.add(percent);
+        PackageInstaller installer = app.getPackageManager().getPackageInstaller();
+        byte[] apk = new byte[100_000];
+        for (long wrong : new long[]{99_999, 100_001}) {
+            assertThrows(IOException.class,
+                    () -> Updater.install(app, new ByteArrayInputStream(apk), wrong));
+            assertTrue(installer.getMySessions().isEmpty());
+        }
+        Updater.install(app, new ByteArrayInputStream(apk), apk.length);
+        assertEquals(1, installer.getMySessions().size());
+        assertEquals(app.getPackageName(), installer.getMySessions().get(0).getAppPackageName());
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertTrue(percents.contains(100));
+        Updater.listener = null;
     }
 
     @Test
@@ -396,11 +443,12 @@ public class ScreenTest {
         assertTrue(UpdateChecker.compare("1.10", "1.9") > 0);
         assertEquals(0, UpdateChecker.compare("1.0", "1.0.0"));
         String json = "{\"tag_name\":\"v1.1\",\"assets\":["
-                + "{\"browser_download_url\":\"https://evil.example/x.apk\"},"
-                + "{\"browser_download_url\":\"https://github.com/a/b/releases/download/v1.1/m.apk\"}]}";
+                + "{\"size\":5,\"browser_download_url\":\"https://evil.example/x.apk\"},"
+                + "{\"size\":7,\"browser_download_url\":\"https://github.com/a/b/releases/download/v1.1/m.apk\"}]}";
         UpdateChecker.Result r = UpdateChecker.parse(json, "a/b", "1.0");
         assertEquals(UpdateChecker.Status.NEWER, r.status);
         assertEquals("https://github.com/a/b/releases/download/v1.1/m.apk", r.url);
+        assertEquals(7, r.size);
         assertEquals(UpdateChecker.Status.UP_TO_DATE, UpdateChecker.parse(json, "a/b", "1.1").status);
     }
 }
