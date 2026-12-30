@@ -1,6 +1,5 @@
 package fi.mahjong.pasianssi;
 
-import android.app.Activity;
 import android.content.Intent;
 import android.content.res.Configuration;
 import android.os.Bundle;
@@ -12,7 +11,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 /** Etusivu: jokaisella pohjalla on oma peli, jota voi jatkaa. Alla tilastot ja asetukset. */
-public final class HomeActivity extends Activity {
+public final class HomeActivity extends Screen {
     private Store store;
     private Theme theme;
     private ScrollView scroll;
@@ -26,6 +25,10 @@ public final class HomeActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (languageChanged()) {
+            recreate();
+            return;
+        }
         // Rakennetaan aina uudelleen, koska teema, peli tai ennätys on voinut muuttua.
         build();
     }
@@ -105,13 +108,13 @@ public final class HomeActivity extends Activity {
     private View levelPicker(Layout layout, Level level) {
         Level[] levels = Level.values();
         String[] titles = new String[levels.length];
-        for (int i = 0; i < levels.length; i++) titles[i] = levels[i].title;
+        for (int i = 0; i < levels.length; i++) titles[i] = getString(levels[i].title);
         LinearLayout box = Ui.segments(this, theme, titles, level.ordinal(), i -> {
             store.setLevel(layout, levels[i]);
             build();
         });
         for (int i = 0; i < levels.length; i++) {
-            box.getChildAt(i).setContentDescription(layout.name + ", " + titles[i]);
+            box.getChildAt(i).setContentDescription(getString(layout.name) + ", " + titles[i]);
         }
         return box;
     }
@@ -133,7 +136,7 @@ public final class HomeActivity extends Activity {
         LinearLayout labels = new LinearLayout(this);
         labels.setOrientation(LinearLayout.VERTICAL);
         labels.setPadding(Ui.dp(this, 14), 0, Ui.dp(this, 12), 0);
-        labels.addView(Ui.heading(this, l.name, 21, theme.text));
+        labels.addView(Ui.heading(this, getString(l.name), 21, theme.text));
         labels.addView(Ui.text(this, detail(l, level), 15, theme.muted, false));
         row.addView(labels, new LinearLayout.LayoutParams(0, -2, 1));
         row.addView(playButton(l, level), new LinearLayout.LayoutParams(Ui.dp(this, 104), -2));
@@ -165,7 +168,7 @@ public final class HomeActivity extends Activity {
     private View playButton(Layout l, Level level) {
         String label = getString(store.game(l, level) != null ? R.string.home_continue : R.string.home_play);
         View b = Ui.primaryButton(this, label, theme);
-        b.setContentDescription(label + ", " + l.name);
+        b.setContentDescription(label + ", " + getString(l.name));
         b.setOnClickListener(v -> startActivity(
                 new Intent(this, GameActivity.class).putExtra(GameActivity.EXTRA_LAYOUT, l.id)
                         .putExtra(GameActivity.EXTRA_LEVEL, level.name())));

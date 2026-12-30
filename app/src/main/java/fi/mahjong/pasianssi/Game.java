@@ -50,8 +50,7 @@ public final class Game {
     }
 
     public static Game deal(Layout layout, Level level, Random random) {
-        // Helpossa ja Ekspertissä tehdään monta jakoa ja valitaan niistä helpoin tai vaikein.
-        int candidates = level == Level.EASY ? 8 : level == Level.EXPERT ? 12 : 1;
+        int candidates = candidates(layout, level);
         int[] best = null;
         double bestScore = 0;
         for (int i = 0; i < candidates; i++) {
@@ -64,6 +63,15 @@ public final class Game {
             }
         }
         return new Game(layout, level, best, full(layout));
+    }
+
+    /** Montako jakoa tehdään, kun niistä valitaan helpoin (Helppo) tai vaikein (muut tasot). */
+    private static int candidates(Layout layout, Level level) {
+        if (level == Level.EASY) return 8;
+        // Pystyssä olevan Kilpikonnan riveillä on paljon vapaita laattoja, joten sen jaot
+        // olisivat muuten selvästi muita pohjia helpompia.
+        if (layout == Layout.TURTLE) return level == Level.EXPERT ? 24 : 8;
+        return level == Level.EXPERT ? 12 : 1;
     }
 
     private static int[] dealFaces(Layout layout, Level level, Random random) {

@@ -4,6 +4,7 @@ import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
+import android.content.res.Configuration;
 import android.os.Bundle;
 import android.view.View;
 import android.view.Window;
@@ -19,12 +20,15 @@ public class Activity extends Context {
     public final List<AlertDialog> dialogs = new ArrayList<>();
     private boolean destroyed;
 
+    protected void attachBaseContext(Context base) { }
+    public void applyOverrideConfiguration(Configuration c) { getResources().getConfiguration().english = c.english; }
+    public void recreate() { Host.recreate(this); }
     protected void onCreate(Bundle state) { }
     protected void onResume() { }
     protected void onPause() { }
     protected void onDestroy() { }
 
-    public void create(Intent i, Bundle state) { intent = i; onCreate(state); }
+    public void create(Intent i, Bundle state) { intent = i; attachBaseContext(this); onCreate(state); }
     public void resume() { onResume(); }
     public void pause() { onPause(); }
     public void destroy() { destroyed = true; onDestroy(); dialogs.clear(); }

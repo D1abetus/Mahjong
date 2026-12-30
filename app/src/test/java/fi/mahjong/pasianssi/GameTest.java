@@ -36,6 +36,11 @@ public class GameTest {
     }
 
     @Test
+    public void everyLayoutIsUpright() {
+        for (Layout l : Layout.ALL) assertTrue(l.id, l.width < l.height * TileArt.ASPECT);
+    }
+
+    @Test
     public void fullSetHasFourOfEachTile() {
         Game g = Game.deal(Layout.TURTLE, Level.MEDIUM, new Random(1));
         Map<Integer, Integer> counts = new HashMap<>();

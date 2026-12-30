@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Mahjong</string>
+    <string name="app_name" translatable="false">Mahjong</string>
 
     <string name="home_play">Pelaa</string>
     <string name="home_continue">Jatka</string>
@@ -10,10 +10,19 @@
     <string name="about_turtle">144 laattaa, perinteinen</string>
     <string name="about_castle">144 laattaa ja neljä tornia</string>
     <string name="about_quick">72 laattaa, nopea peli</string>
+    <string name="layout_pyramid">Pyramidi</string>
+    <string name="layout_turtle">Kilpikonna</string>
+    <string name="layout_castle">Linna</string>
+    <string name="layout_quick">Pikapeli</string>
+    <string name="level_easy">Helppo</string>
+    <string name="level_medium">Keskitaso</string>
+    <string name="level_hard">Vaikea</string>
+    <string name="level_expert">Ekspertti</string>
     <string name="stats">Tilastot</string>
     <string name="stats_played">Pelatut</string>
     <string name="stats_wins">Voitot</string>
     <string name="stats_rate">Voitto-%</string>
+    <string name="stats_percent">%1$d %%</string>
     <string name="stats_best">Paras aika</string>
     <string name="stats_streak">Voittoputki</string>
     <string name="stats_longest">Pisin putki</string>
@@ -31,9 +40,9 @@
 
     <string name="undo">Kumoa</string>
     <string name="hint">Vihje</string>
-    <string name="counted">%1$s (%2$d)</string>
-    <string name="game_title">%1$s, %2$s</string>
-    <string name="hint_wait">%1$d s</string>
+    <string name="counted" translatable="false">%1$s (%2$d)</string>
+    <string name="game_title" translatable="false">%1$s, %2$s</string>
+    <string name="hint_wait" translatable="false">%1$d s</string>
     <string name="shuffle">Sekoita</string>
     <string name="show_free">Vapaat</string>
     <string name="restart">Uusi</string>
@@ -53,6 +62,12 @@
     <string name="to_home">Etusivulle</string>
     <string name="play_again">Pelaa uudelleen</string>
 
+    <string name="settings_language">Kieli</string>
+    <string name="theme_jade">Jade</string>
+    <string name="theme_felt">Verka</string>
+    <string name="theme_night">Yö</string>
+    <string name="theme_cherry">Kirsikankukka</string>
+    <string name="theme_sand">Hiekka</string>
     <string name="settings_theme">Teema</string>
     <string name="settings_game">Peli</string>
     <string name="settings_haptics">Värinä kosketuksesta</string>

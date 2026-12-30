@@ -80,6 +80,15 @@ public final class Host {
         }
     }
 
+    /** Android luo näkymän uudelleen vasta, kun nykyinen tapahtuma on käsitelty. */
+    public static void recreate(Activity a) {
+        Js.timeout(() -> {
+            if (top() != a) return;
+            a.pause();
+            recreate();
+        }, 0);
+    }
+
     private static void recreate() {
         Activity old = stack.remove(stack.size() - 1);
         Intent i = intents.remove(intents.size() - 1);

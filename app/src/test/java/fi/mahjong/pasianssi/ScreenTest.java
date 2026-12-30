@@ -178,7 +178,7 @@ public class ScreenTest {
         }
         store.setTheme(Theme.JADE);
         store.setDimBlocked(true);
-        for (Layout l : new Layout[]{Layout.CASTLE, Layout.QUICK}) {
+        for (Layout l : new Layout[]{Layout.TURTLE, Layout.CASTLE, Layout.QUICK}) {
             GameActivity a = Robolectric.buildActivity(GameActivity.class, play(l)).setup().get();
             int[] p = a.game.availablePairs().get(0);
             tap(a.board, p[0]);
@@ -188,10 +188,10 @@ public class ScreenTest {
 
     @Test
     @Config(qualifiers = "w891dp-h411dp-land-420dpi")
-    public void turtleInLandscape() throws Exception {
-        GameActivity a = Robolectric.buildActivity(GameActivity.class, play(Layout.TURTLE)).setup().get();
+    public void boardInLandscape() throws Exception {
+        GameActivity a = Robolectric.buildActivity(GameActivity.class, play(Layout.PYRAMID)).setup().get();
         click(a, "Vihje");
-        shoot(a, "game-turtle");
+        shoot(a, "game-landscape");
     }
 
     /** Etsii ratkaisun ensin pelkällä logiikalla; juuttuessa perutaan osa siirroista. */
@@ -486,6 +486,36 @@ public class ScreenTest {
         assertEquals(1, v.zoom(), 0);
         assertEquals(home[0], v.centerOf(pair[0])[0], 0.5f);
         assertEquals(home[1], v.centerOf(pair[0])[1], 0.5f);
+    }
+
+    @Test
+    public void languageIsFinnishUntilChanged() throws Exception {
+        // Testipuhelimen kieli on englanti, mutta peli alkaa suomeksi.
+        assertEquals("en", app.getResources().getConfiguration().getLocales().get(0).getLanguage());
+        ActivityController<HomeActivity> home = Robolectric.buildActivity(HomeActivity.class).setup();
+        assertNotNull(find(home.get().getWindow().getDecorView(), "Kilpikonna"));
+        home.pause();
+
+        ActivityController<SettingsActivity> settings = Robolectric.buildActivity(SettingsActivity.class).setup();
+        click(settings.get(), "English");
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertNotNull(find(settings.get().getWindow().getDecorView(), "Settings"));
+        shoot(settings.get(), "settings-english");
+
+        home.resume();
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        View root = home.get().getWindow().getDecorView();
+        assertNotNull(find(root, "Turtle"));
+        assertNull(find(root, "Kilpikonna"));
+        shoot(home.get(), "home-english");
+        shoot(Robolectric.setupActivity(StatsActivity.class), "stats-english");
+        GameActivity a = resume(Game.deal(Layout.PYRAMID, Level.HARD, new Random(2)));
+        assertNotNull(find(a.getWindow().getDecorView(), "Pyramid, Hard"));
+        shoot(a, "game-english");
+
+        click(settings.get(), "Suomi");
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertNotNull(find(settings.get().getWindow().getDecorView(), "Asetukset"));
     }
 
     @Test

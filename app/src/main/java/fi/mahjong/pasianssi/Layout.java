@@ -19,14 +19,14 @@ public final class Layout {
         }
     }
 
-    public static final Layout PYRAMID = new Builder("pyramid", "Pyramidi")
+    public static final Layout PYRAMID = new Builder("pyramid", R.string.layout_pyramid)
             .block(0, 0, 0, 8, 10)
             .block(1, 2, 3, 6, 7)
             .block(2, 4, 6, 4, 4)
             .block(3, 6, 7, 2, 3)
             .build();
 
-    public static final Layout TURTLE = new Builder("turtle", "Kilpikonna")
+    public static final Layout TURTLE = new Builder("turtle", R.string.layout_turtle)
             .block(0, 2, 0, 12, 1)
             .block(0, 6, 2, 8, 1)
             .block(0, 4, 4, 10, 1)
@@ -40,16 +40,17 @@ public final class Layout {
             .block(2, 10, 4, 4, 4)
             .block(3, 12, 6, 2, 2)
             .block(4, 13, 7, 1, 1)
+            .upright()
             .build();
 
-    public static final Layout CASTLE = new Builder("castle", "Linna")
+    public static final Layout CASTLE = new Builder("castle", R.string.layout_castle)
             .block(0, 0, 0, 8, 10)
             .towers(1).towers(2).towers(3)
             .block(1, 6, 6, 2, 4)
             .block(2, 6, 6, 2, 4)
             .build();
 
-    public static final Layout QUICK = new Builder("quick", "Pikapeli")
+    public static final Layout QUICK = new Builder("quick", R.string.layout_quick)
             .block(0, 0, 0, 6, 8)
             .block(1, 2, 3, 4, 5)
             .block(2, 4, 6, 2, 2)
@@ -58,7 +59,8 @@ public final class Layout {
     public static final Layout[] ALL = {PYRAMID, TURTLE, CASTLE, QUICK};
 
     public final String id;
-    public final String name;
+    /** Nimen tekstiresurssi. */
+    public final int name;
     public final Slot[] slots;
     /** Koko puolikkaina laattoina. */
     public final int width, height;
@@ -66,7 +68,7 @@ public final class Layout {
 
     private final int[][] above, left, right;
 
-    private Layout(String id, String name, List<Slot> list) {
+    private Layout(String id, int name, List<Slot> list) {
         this.id = id;
         this.name = name;
         // Piirtojärjestys: alin kerros ensin, sitten vasemmalta ylhäältä oikealle alas.
@@ -133,10 +135,11 @@ public final class Layout {
     }
 
     private static final class Builder {
-        private final String id, name;
+        private final String id;
+        private final int name;
         private final List<Slot> slots = new ArrayList<>();
 
-        Builder(String id, String name) {
+        Builder(String id, int name) {
             this.id = id;
             this.name = name;
         }
@@ -154,6 +157,15 @@ public final class Layout {
         Builder towers(int z) {
             return block(z, 0, 0, 2, 2).block(z, 12, 0, 2, 2)
                     .block(z, 0, 16, 2, 2).block(z, 12, 16, 2, 2);
+        }
+
+        /**
+         * Kääntää leveän pohjan pystyyn. Laattojen järjestys ei muutu, joten ennen kääntämistä
+         * tallennettu peli jatkuu samoilla laatoilla.
+         */
+        Builder upright() {
+            slots.replaceAll(s -> new Slot(s.y, s.x, s.z));
+            return this;
         }
 
         Layout build() {

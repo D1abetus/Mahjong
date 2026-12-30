@@ -1,6 +1,5 @@
 package fi.mahjong.pasianssi;
 
-import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.res.ColorStateList;
 import android.graphics.drawable.GradientDrawable;
@@ -15,8 +14,8 @@ import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
 
-/** Asetukset: teema, pelin asetukset ja päivitysten tarkistus. */
-public final class SettingsActivity extends Activity {
+/** Asetukset: kieli, teema, pelin asetukset ja päivitysten tarkistus. */
+public final class SettingsActivity extends Screen {
     private Store store;
     private Theme theme;
     private ScrollView scroll;
@@ -48,6 +47,15 @@ public final class SettingsActivity extends Activity {
         column.setOrientation(LinearLayout.VERTICAL);
         int pad = Ui.dp(this, 20);
         column.setPadding(pad, 0, pad, pad);
+
+        heading(column, R.string.settings_language);
+        Language[] languages = Language.values();
+        String[] names = new String[languages.length];
+        for (int i = 0; i < names.length; i++) names[i] = languages[i].title;
+        column.addView(Ui.segments(this, theme, names, Store.language(this).ordinal(), i -> {
+            store.setLanguage(languages[i]);
+            if (languageChanged()) recreate();
+        }));
 
         heading(column, R.string.settings_theme);
         for (Theme t : Theme.values()) column.addView(themeRow(t));
@@ -116,14 +124,14 @@ public final class SettingsActivity extends Activity {
         bg.setStroke(Ui.dp(this, chosen ? 3 : 1), chosen ? theme.accent : Theme.alpha(theme.text, 50));
         row.setBackground(bg);
         row.addView(new TilesView(this, t, 32, Tiles.DRAGONS, Tiles.DOTS + 4, Tiles.FLOWERS + 1));
-        TextView name = Ui.text(this, t.title, 17, t.text, true);
+        TextView name = Ui.text(this, getString(t.title), 17, t.text, true);
         name.setPadding(Ui.dp(this, 16), 0, 0, 0);
         row.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
         RadioButton radio = new RadioButton(this);
         radio.setChecked(chosen);
         radio.setClickable(false);
         radio.setFocusable(false);
-        radio.setContentDescription(t.title);
+        radio.setContentDescription(getString(t.title));
         radio.setButtonTintList(ColorStateList.valueOf(t.accent));
         row.addView(radio);
         row.setOnClickListener(v -> {

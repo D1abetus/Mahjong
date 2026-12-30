@@ -23,7 +23,10 @@ def generateR = tasks.register('generateR') {
     outputs.dir(generated)
     doLast {
         def q = { String s -> '"' + s.replace('\\', '\\\\').replace('"', '\\"').replace('\n', '\\n') + '"' }
-        def strings = [], drawables = []
+        def strings = [], drawables = [], english = [:]
+        new XmlSlurper().parse(new File(appMain, 'res/values-en/strings.xml')).string.each {
+            english[it.@name.text()] = it.text().replace('\\n', '\n').replace("\\'", "'")
+        }
         ['strings.xml', 'update.xml'].each { f ->
             new XmlSlurper().parse(new File(appMain, "res/values/$f")).string.each {
                 strings << [it.@name.text(), it.text().replace('\\n', '\n').replace("\\'", "'")]
@@ -43,7 +46,13 @@ def generateR = tasks.register('generateR') {
             list.eachWithIndex { e, i -> sb << "        public static final int ${e[0]} = $i;\n" }
             sb << "        public static final String[] VALUES = {\n"
             list.each { e -> sb << "            ${q(e[1])},\n" }
-            sb << "        };\n    }\n"
+            sb << "        };\n"
+            if (type == 'string') {
+                sb << "        public static final String[] ENGLISH = {\n"
+                list.each { e -> sb << "            ${q(english.getOrDefault(e[0], e[1]))},\n" }
+                sb << "        };\n"
+            }
+            sb << "    }\n"
         }
         sb << '}\n'
         new File(out, 'R.java').setText(sb.toString(), 'UTF-8')

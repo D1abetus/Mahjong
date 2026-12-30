@@ -1,6 +1,5 @@
 package fi.mahjong.pasianssi;
 
-import android.app.Activity;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
@@ -10,7 +9,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 /** Tilastot: valitun pohjan tulokset kaikilla vaikeustasoilla rinnakkain. */
-public final class StatsActivity extends Activity {
+public final class StatsActivity extends Screen {
     private Store store;
     private Theme theme;
 
@@ -31,7 +30,7 @@ public final class StatsActivity extends Activity {
         String[] names = new String[Layout.ALL.length];
         int chosen = 0;
         for (int i = 0; i < names.length; i++) {
-            names[i] = Layout.ALL[i].name;
+            names[i] = getString(Layout.ALL[i].name);
             if (Layout.ALL[i] == layout) chosen = i;
         }
         column.addView(Ui.segments(this, theme, names, chosen, i -> {
@@ -44,11 +43,11 @@ public final class StatsActivity extends Activity {
         String[] titles = new String[levels.length];
         for (int i = 0; i < levels.length; i++) {
             Store.Stats s = store.stats(layout, levels[i]);
-            titles[i] = levels[i].title;
+            titles[i] = getString(levels[i].title);
             cells[i] = new String[]{
                     String.valueOf(s.played),
                     String.valueOf(s.wins),
-                    s.played == 0 ? "–" : Math.round(100f * s.wins / s.played) + " %",
+                    s.played == 0 ? "–" : getString(R.string.stats_percent, Math.round(100f * s.wins / s.played)),
                     s.best == 0 ? "–" : Store.time(s.best),
                     String.valueOf(s.streak),
                     String.valueOf(s.longest)};

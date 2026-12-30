@@ -1,6 +1,5 @@
 package fi.mahjong.pasianssi;
 
-import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.pm.ActivityInfo;
 import android.content.res.ColorStateList;
@@ -21,7 +20,7 @@ import java.util.List;
 import java.util.Random;
 
 /** Pelinäkymä: pöytä, kello ja toimintopainikkeet. */
-public final class GameActivity extends Activity {
+public final class GameActivity extends Screen {
     static final String EXTRA_LAYOUT = "layout";
     static final String EXTRA_LEVEL = "level";
 
@@ -63,10 +62,7 @@ public final class GameActivity extends Activity {
             game = Game.deal(layout, level, random);
             store.setGame(layout, level, game);
         }
-        // Leveä pohja pelataan vaakasuunnassa, jotta laatat ovat tarpeeksi isoja.
-        boolean wide = game.layout.width > game.layout.height * TileArt.ASPECT;
-        setRequestedOrientation(wide ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-                : ActivityInfo.SCREEN_ORIENTATION_FULL_USER);
+        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_FULL_USER);
         build();
         if (!store.helpSeen()) {
             // Merkitään nähdyksi vasta suljettaessa, koska näytön kääntyminen luo näkymän uudelleen.
@@ -138,7 +134,7 @@ public final class GameActivity extends Activity {
             labels.setOrientation(LinearLayout.VERTICAL);
             labels.setPadding(Ui.dp(this, 8), 0, 0, 0);
             labels.addView(Ui.text(this, getString(R.string.game_title,
-                    game.layout.name, game.level.title), 18, theme.text, true));
+                    getString(game.layout.name), getString(game.level.title)), 18, theme.text, true));
             labels.addView(status);
             bar.addView(labels, new LinearLayout.LayoutParams(0, -2, 1));
             bar.addView(clock);
@@ -187,7 +183,7 @@ public final class GameActivity extends Activity {
                 == Configuration.ORIENTATION_LANDSCAPE;
         String text = getString(R.string.status, game.remaining(), pairs);
         // Vaakanäkymässä ei ole otsikkoa, joten taso näytetään tilarivillä.
-        status.setText(landscape ? game.level.title + ": " + text : text);
+        status.setText(landscape ? getString(game.level.title) + ": " + text : text);
         enable(undoButton, game.canUndo());
         updateHint();
         label(shuffleButton, counted(R.string.shuffle, game.shufflesLeft()));

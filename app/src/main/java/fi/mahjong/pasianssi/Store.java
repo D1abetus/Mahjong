@@ -50,6 +50,15 @@ public final class Store {
         return kind + "_" + layout.id + "_" + level.name();
     }
 
+    static Language language(Context context) {
+        return Language.byCode(context.getSharedPreferences("mahjong", Context.MODE_PRIVATE)
+                .getString("language", null));
+    }
+
+    public void setLanguage(Language language) {
+        prefs.edit().putString("language", language.code).apply();
+    }
+
     public Theme theme() {
         try {
             return Theme.valueOf(prefs.getString("theme", Theme.JADE.name()));
