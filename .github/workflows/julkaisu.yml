@@ -1,0 +1,79 @@
+name: Julkaisu
+
+# Julkaisee version, kun päähaaraan tulee versionName, jolla ei vielä ole julkaisua.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: julkaisu
+
+jobs:
+  julkaisu:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Tarkista, onko versio jo julkaistu
+        id: versio
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          versio=$(sed -nE "s/^ *versionName = '([0-9]+(\.[0-9]+)*)'.*/\1/p" app/build.gradle)
+          if [ -z "$versio" ]; then
+            echo "::error::versionName puuttuu tiedostosta app/build.gradle"
+            exit 1
+          fi
+          julkaistut=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[].tag_name')
+          if grep -Fxq "v$versio" <<< "$julkaistut"; then
+            echo "Versio $versio on jo julkaistu."
+          else
+            echo "uusi=$versio" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        if: steps.versio.outputs.uusi
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Testaa
+        if: steps.versio.outputs.uusi
+        run: ./gradlew testDebugUnitTest
+
+      - name: Käännä ja tarkista allekirjoitus
+        if: steps.versio.outputs.uusi
+        env:
+          AVAIN: ${{ secrets.MAHJONG_AVAIN }}
+          # Version 1.0 varmenne. Eri avaimella tehty APK ei asentuisi vanhan päälle.
+          VARMENNE: e76f7de2ed7e82ad4ae48e560b3306be9267bb20d6805a2407140a7bc6893287
+        run: |
+          if [ -z "$AVAIN" ]; then
+            echo "::error::Salaisuus MAHJONG_AVAIN puuttuu projektin asetuksista"
+            exit 1
+          fi
+          trap 'rm -f app/debug.keystore' EXIT
+          base64 -d <<< "$AVAIN" > app/debug.keystore
+          env -u AVAIN ./gradlew assembleDebug
+          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$apksigner" verify --print-certs app/build/outputs/apk/debug/app-debug.apk | tee varmenne.txt
+          grep -q "$VARMENNE" varmenne.txt
+
+      - name: Julkaise
+        if: steps.versio.outputs.uusi
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSIO: ${{ steps.versio.outputs.uusi }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk "Mahjong-$VERSIO.apk"
+          gh release create "v$VERSIO" "Mahjong-$VERSIO.apk" --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title "Mahjong $VERSIO" \
+            --notes "Lataa Mahjong-$VERSIO.apk puhelimeen ja avaa se. Vaatii Android 8.0:n tai uudemman."

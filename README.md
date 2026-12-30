@@ -13,9 +13,9 @@ Mahjong-pasianssi Androidille, kirjoitettu Javalla. Ei ulkoisia kirjastoja. Andr
 
 ## Uuden version julkaisu
 
-1. Kasvata `versionCode` ja `versionName` tiedostossa `app/build.gradle`.
-2. Kopioi julkaisujen allekirjoitusavain tiedostoksi `app/debug.keystore` ja käännä APK. Avain ei ole tässä projektissa, eikä sitä saa lisätä tänne. Eri avaimella tehty APK ei asennu vanhan version päälle.
-3. Tee GitHubiin julkaisu (Release), jonka tagi on versio, esim. `v1.1`, ja liitä APK siihen.
+Kasvata `versionCode` ja `versionName` tiedostossa `app/build.gradle`. Kun muutos tulee päähaaraan, `.github/workflows/julkaisu.yml` ajaa testit, kääntää APK:n ja tekee julkaisun, jonka tagi on versio, esim. `v1.1`.
+
+Allekirjoitusavain on GitHubin salaisuudessa `MAHJONG_AVAIN` base64-muodossa. Avainta ei saa lisätä projektiin. Jos käännät julkaistavan APK:n omalla koneella, kopioi avain tiedostoksi `app/debug.keystore`. Eri avaimella tehty APK ei asennu vanhan version päälle.
 
 Sovellus hakee uusimman julkaisun projektista, joka on tiedostossa `app/src/main/res/values/update.xml`.
 Projektin pitää olla julkinen.
