@@ -16,6 +16,7 @@ import android.widget.TextView;
 public final class HomeActivity extends Activity {
     private Store store;
     private Theme theme;
+    private Level level;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -27,7 +28,12 @@ public final class HomeActivity extends Activity {
     protected void onResume() {
         super.onResume();
         // Rakennetaan aina uudelleen, koska teema, peli tai ennätys on voinut muuttua.
+        build();
+    }
+
+    private void build() {
         theme = store.theme();
+        level = store.level();
         boolean wide = getResources().getConfiguration().orientation
                 == Configuration.ORIENTATION_LANDSCAPE;
 
@@ -42,9 +48,21 @@ public final class HomeActivity extends Activity {
             column.addView(new TileFan(this, theme), fan);
         }
         TextView title = Ui.heading(this, getString(R.string.app_name), 34, theme.text);
-        title.setGravity(Gravity.CENTER);
-        title.setPadding(0, 0, 0, Ui.dp(this, wide ? 8 : 16));
-        column.addView(title);
+        LinearLayout.LayoutParams levels = new LinearLayout.LayoutParams(-1, -2);
+        levels.bottomMargin = Ui.dp(this, 16);
+        if (wide) {
+            LinearLayout top = new LinearLayout(this);
+            top.setGravity(Gravity.CENTER_VERTICAL);
+            top.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
+            top.addView(levelPicker(), new LinearLayout.LayoutParams(Ui.dp(this, 440), -2));
+            levels.bottomMargin = Ui.dp(this, 12);
+            column.addView(top, levels);
+        } else {
+            title.setGravity(Gravity.CENTER);
+            title.setPadding(0, 0, 0, Ui.dp(this, 14));
+            column.addView(title);
+            column.addView(levelPicker(), levels);
+        }
 
         if (wide) {
             column.addView(line());
@@ -86,6 +104,30 @@ public final class HomeActivity extends Activity {
         FrameLayout root = new FrameLayout(this);
         root.addView(scroll);
         Ui.setContent(this, root, theme);
+    }
+
+    /** Vaikeustaso koskee kaikkia pohjia. Joka tasolla on omat pelit ja ennätykset. */
+    private View levelPicker() {
+        LinearLayout box = new LinearLayout(this);
+        int p = Ui.dp(this, 4);
+        box.setPadding(p, p, p, p);
+        box.setBackground(Ui.rounded(this, Theme.mix(theme.bottom,
+                theme.isLight() ? theme.text : 0xFF000000, theme.isLight() ? 0.1f : 0.3f), 10, 0));
+        for (Level l : Level.values()) {
+            boolean chosen = l == level;
+            TextView b = chosen ? Ui.heading(this, l.title, 15, theme.text)
+                    : Ui.text(this, l.title, 15, theme.muted, false);
+            b.setGravity(Gravity.CENTER);
+            b.setMinHeight(Ui.dp(this, 44));
+            b.setBackground(Ui.rounded(this, chosen ? Ui.lineColor(theme) : 0, 7, theme.text));
+            b.setSelected(chosen);
+            b.setOnClickListener(v -> {
+                store.setLevel(l);
+                build();
+            });
+            box.addView(b, new LinearLayout.LayoutParams(0, -2, 1));
+        }
+        return box;
     }
 
     private View line() {
@@ -131,10 +173,10 @@ public final class HomeActivity extends Activity {
     }
 
     private String detail(Layout l) {
-        Game saved = store.game(l);
+        Game saved = store.game(l, level);
         String text = saved != null && saved.canUndo()
                 ? getString(R.string.home_left, saved.remaining()) : getString(about(l));
-        long best = store.best(l);
+        long best = store.best(l, level);
         return best > 0 ? text + "\n" + getString(R.string.home_best, Store.time(best)) : text;
     }
 
@@ -146,11 +188,12 @@ public final class HomeActivity extends Activity {
     }
 
     private View playButton(Layout l) {
-        String label = getString(store.game(l) != null ? R.string.home_continue : R.string.home_play);
+        String label = getString(store.game(l, level) != null ? R.string.home_continue : R.string.home_play);
         View b = Ui.primaryButton(this, label, theme);
         b.setContentDescription(label + ", " + l.name);
         b.setOnClickListener(v -> startActivity(
-                new Intent(this, GameActivity.class).putExtra(GameActivity.EXTRA_LAYOUT, l.id)));
+                new Intent(this, GameActivity.class).putExtra(GameActivity.EXTRA_LAYOUT, l.id)
+                        .putExtra(GameActivity.EXTRA_LEVEL, level.name())));
         return b;
     }
 

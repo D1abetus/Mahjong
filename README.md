@@ -2,7 +2,7 @@
 
 Mahjong-pasianssi Androidille, kirjoitettu Javalla. Ei ulkoisia kirjastoja. Android 8.0 tai uudempi.
 
-- `app/` on sovellus. Pelin säännöt ovat luokissa `Game`, `Layout` ja `Tiles`, laattojen piirto luokassa `TileArt` ja väriteemat luokassa `Theme`.
+- `app/` on sovellus. Pelin säännöt ovat luokissa `Game`, `Layout` ja `Tiles`, vaikeustasot luokassa `Level`, laattojen piirto luokassa `TileArt` ja väriteemat luokassa `Theme`.
 - `esikatselu/` kääntää samat Java-lähteet selaimessa toimivaksi puhelinnäkymäksi.
 
 ## Komennot

@@ -30,6 +30,35 @@ public final class Tiles {
         return group(a) == group(b);
     }
 
+    /**
+     * Arpoo parit siinä järjestyksessä, jossa ne voi poistaa. Helpossa saman kuvion neljä
+     * laattaa vapautuvat peräkkäin, vaikeassa sen toinen pari vasta pelin loppupuolella.
+     */
+    static List<int[]> pairsFor(Level level, int count, Random random) {
+        List<int[]> all = randomPairs(2 * FLOWERS + 4, random);
+        if (level == Level.MEDIUM) return new ArrayList<>(all.subList(0, count));
+        List<int[]> first = new ArrayList<>(), second = new ArrayList<>();
+        for (int[] p : all) {
+            int[] same = null;
+            for (int[] f : first) {
+                if (match(f[0], p[0])) same = f;
+            }
+            if (same == null) first.add(p);
+        }
+        for (int[] f : first.subList(0, count / 2)) {
+            for (int[] p : all) {
+                if (p != f && match(p[0], f[0])) second.add(p);
+            }
+        }
+        List<int[]> result = new ArrayList<>();
+        for (int i = 0; i < count / 2; i++) {
+            result.add(first.get(i));
+            if (level == Level.EASY) result.add(second.get(i));
+        }
+        if (level != Level.EASY) result.addAll(second);
+        return result;
+    }
+
     /** Arpoo pareja täydestä 144 laatan sarjasta. */
     static List<int[]> randomPairs(int count, Random random) {
         List<int[]> pairs = new ArrayList<>();

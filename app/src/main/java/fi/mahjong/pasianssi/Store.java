@@ -14,12 +14,36 @@ public final class Store {
 
     public Store(Context context) {
         prefs = context.getSharedPreferences("mahjong", Context.MODE_PRIVATE);
-        // Versiossa 1.0 oli vain yksi yhteinen keskeneräinen peli.
+        // Ennen vaikeustasoja tallennettu peli ja ennätykset siirtyvät keskitasolle.
         Game old = Game.restore(prefs.getString("game", null));
         if (old != null) {
-            setGame(old.layout, old);
+            setGame(old.layout, old.level, old);
             prefs.edit().putString("game", null).apply();
         }
+        for (Layout l : Layout.ALL) {
+            Game unfinished = Game.restore(prefs.getString("game_" + l.id, null));
+            if (unfinished != null) {
+                setGame(l, unfinished.level, unfinished);
+                prefs.edit().putString("game_" + l.id, null).apply();
+            }
+            long best = prefs.getLong("best_" + l.id, 0);
+            if (best > 0) {
+                setBest(l, Level.MEDIUM, best);
+                prefs.edit().putLong("best_" + l.id, 0).apply();
+            }
+        }
+    }
+
+    public Level level() {
+        return Level.byName(prefs.getString("level", null));
+    }
+
+    public void setLevel(Level level) {
+        prefs.edit().putString("level", level.name()).apply();
+    }
+
+    private static String key(String kind, Layout layout, Level level) {
+        return kind + "_" + layout.id + "_" + level.name();
     }
 
     public Theme theme() {
@@ -58,14 +82,14 @@ public final class Store {
         prefs.edit().putBoolean("help", true).apply();
     }
 
-    /** Pohjan keskeneräinen peli tai null. */
-    public Game game(Layout layout) {
-        Game game = Game.restore(prefs.getString("game_" + layout.id, null));
-        return game != null && game.layout == layout ? game : null;
+    /** Pohjan ja tason keskeneräinen peli tai null. */
+    public Game game(Layout layout, Level level) {
+        Game game = Game.restore(prefs.getString(key("game", layout, level), null));
+        return game != null && game.layout == layout && game.level == level ? game : null;
     }
 
-    public void setGame(Layout layout, Game game) {
-        prefs.edit().putString("game_" + layout.id, game == null ? null : game.save()).apply();
+    public void setGame(Layout layout, Level level, Game game) {
+        prefs.edit().putString(key("game", layout, level), game == null ? null : game.save()).apply();
     }
 
     /** Montako millisekuntia seuraavaan vihjeeseen on. */
@@ -79,13 +103,13 @@ public final class Store {
         prefs.edit().putLong("hintAt", System.currentTimeMillis() + HINT_WAIT_MS).apply();
     }
 
-    /** Paras aika millisekunteina tai 0, jos pohjaa ei ole vielä voitettu. */
-    public long best(Layout layout) {
-        return prefs.getLong("best_" + layout.id, 0);
+    /** Paras aika millisekunteina tai 0, jos pohjaa ei ole vielä voitettu sillä tasolla. */
+    public long best(Layout layout, Level level) {
+        return prefs.getLong(key("best", layout, level), 0);
     }
 
-    public void setBest(Layout layout, long ms) {
-        prefs.edit().putLong("best_" + layout.id, ms).apply();
+    public void setBest(Layout layout, Level level, long ms) {
+        prefs.edit().putLong(key("best", layout, level), ms).apply();
     }
 
     public static String time(long ms) {

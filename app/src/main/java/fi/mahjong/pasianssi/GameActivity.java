@@ -15,12 +15,15 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
 
 /** Pelinäkymä: pöytä, kello ja toimintopainikkeet. */
 public final class GameActivity extends Activity {
     static final String EXTRA_LAYOUT = "layout";
+    static final String EXTRA_LEVEL = "level";
 
     private final Random random = new Random();
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -53,10 +56,11 @@ public final class GameActivity extends Activity {
 
         Layout layout = Layout.byId(getIntent().getStringExtra(EXTRA_LAYOUT));
         if (layout == null) layout = Layout.PYRAMID;
-        game = store.game(layout);
+        Level level = Level.byName(getIntent().getStringExtra(EXTRA_LEVEL));
+        game = store.game(layout, level);
         if (game == null) {
-            game = Game.deal(layout, random);
-            store.setGame(layout, game);
+            game = Game.deal(layout, level, random);
+            store.setGame(layout, level, game);
         }
         // Leveä pohja pelataan vaakasuunnassa, jotta laatat ovat tarpeeksi isoja.
         boolean wide = game.layout.width > game.layout.height * TileArt.ASPECT;
@@ -98,7 +102,10 @@ public final class GameActivity extends Activity {
             updateFreeButton();
         });
         View restart = action(R.drawable.ic_new, R.string.restart, v -> confirmRestart());
-        View[] buttons = {undoButton, hintButton, shuffleButton, freeButton, restart};
+        List<View> buttons = new ArrayList<>(
+                Arrays.asList(undoButton, hintButton, shuffleButton, freeButton, restart));
+        // Expertissä vihjettä ei ole lainkaan.
+        if (game.level.hints == 0) buttons.remove(hintButton);
 
         if (landscape) {
             root.setOrientation(LinearLayout.HORIZONTAL);
@@ -128,7 +135,8 @@ public final class GameActivity extends Activity {
             LinearLayout labels = new LinearLayout(this);
             labels.setOrientation(LinearLayout.VERTICAL);
             labels.setPadding(Ui.dp(this, 8), 0, 0, 0);
-            labels.addView(Ui.text(this, game.layout.name, 18, theme.text, true));
+            labels.addView(Ui.text(this, getString(R.string.game_title,
+                    game.layout.name, game.level.title), 18, theme.text, true));
             labels.addView(status);
             bar.addView(labels, new LinearLayout.LayoutParams(0, -2, 1));
             bar.addView(clock);
@@ -173,11 +181,26 @@ public final class GameActivity extends Activity {
 
     private void update() {
         int pairs = game.availablePairs().size();
-        status.setText(getString(R.string.status, game.remaining(), pairs));
+        boolean landscape = getResources().getConfiguration().orientation
+                == Configuration.ORIENTATION_LANDSCAPE;
+        String text = getString(R.string.status, game.remaining(), pairs);
+        // Vaakanäkymässä ei ole otsikkoa, joten taso näytetään tilarivillä.
+        status.setText(landscape ? game.level.title + ": " + text : text);
         enable(undoButton, game.canUndo());
         updateHint();
-        enable(shuffleButton, !game.isWon());
+        label(shuffleButton, counted(R.string.shuffle, game.shufflesLeft()));
+        enable(shuffleButton, !game.isWon() && game.shufflesLeft() > 0);
         showTime();
+    }
+
+    private static void label(View button, String text) {
+        ((TextView) ((LinearLayout) button).getChildAt(1)).setText(text);
+    }
+
+    /** Painikkeen teksti; rajatulla tasolla perään tulee, montako kertaa on jäljellä. */
+    private String counted(int text, int left) {
+        return left == Game.UNLIMITED ? getString(text)
+                : getString(R.string.counted, getString(text), left);
     }
 
     private static void enable(View v, boolean on) {
@@ -221,7 +244,7 @@ public final class GameActivity extends Activity {
     protected void onPause() {
         stopClock();
         handler.removeCallbacks(hintTick);
-        store.setGame(game.layout, game.isWon() ? null : game);
+        store.setGame(game.layout, game.level, game.isWon() ? null : game);
         super.onPause();
     }
 
@@ -235,7 +258,7 @@ public final class GameActivity extends Activity {
         hintIndex = 0;
         if (game.isWon()) {
             stopClock();
-            store.setGame(game.layout, null);
+            store.setGame(game.layout, game.level, null);
             update();
             showWon();
         } else {
@@ -254,10 +277,10 @@ public final class GameActivity extends Activity {
 
     private void hint() {
         List<int[]> pairs = game.availablePairs();
-        if (pairs.isEmpty() || store.hintWait() > 0) return;
+        if (pairs.isEmpty() || game.hintsLeft() == 0 || store.hintWait() > 0) return;
         // Seuraava vihje samassa tilanteessa näyttää eri parin.
         board.showHint(pairs.get(hintIndex++ % pairs.size()));
-        game.elapsedMs += Game.HINT_PENALTY_MS;
+        game.useHint();
         store.startHintWait();
         showTime();
         updateHint();
@@ -266,17 +289,15 @@ public final class GameActivity extends Activity {
     /** Näyttää vihjeen odotusajan painikkeessa ja päivittää sitä sekunnin välein. */
     private void updateHint() {
         handler.removeCallbacks(hintTick);
-        long wait = store.hintWait();
-        TextView label = (TextView) ((LinearLayout) hintButton).getChildAt(1);
-        label.setText(wait > 0 ? getString(R.string.hint_wait, (wait + 999) / 1000)
-                : getString(R.string.hint));
-        enable(hintButton, wait == 0 && !game.availablePairs().isEmpty());
+        long wait = game.hintsLeft() > 0 ? store.hintWait() : 0;
+        label(hintButton, wait > 0 ? getString(R.string.hint_wait, (wait + 999) / 1000)
+                : counted(R.string.hint, game.hintsLeft()));
+        enable(hintButton, wait == 0 && game.hintsLeft() > 0 && !game.availablePairs().isEmpty());
         if (wait > 0) handler.postDelayed(hintTick, (wait - 1) % 1000 + 1);
     }
 
     private void shuffle() {
         if (game.shuffle(random)) {
-            game.elapsedMs += Game.SHUFFLE_PENALTY_MS;
             hintIndex = 0;
             board.refresh();
             update();
@@ -300,8 +321,8 @@ public final class GameActivity extends Activity {
 
     private void restart() {
         stopClock();
-        game = Game.deal(game.layout, random);
-        store.setGame(game.layout, game);
+        game = Game.deal(game.layout, game.level, random);
+        store.setGame(game.layout, game.level, game);
         hintIndex = 0;
         board.setGame(game);
         update();
@@ -310,6 +331,13 @@ public final class GameActivity extends Activity {
 
     private void checkStuck() {
         if (!game.availablePairs().isEmpty()) return;
+        if (game.shufflesLeft() == 0) {
+            showDialog(Ui.dialog(this, theme).setTitle(R.string.stuck_title)
+                    .setMessage(R.string.stuck_text_no_shuffle)
+                    .setPositiveButton(R.string.undo, (d, w) -> undo())
+                    .setNegativeButton(R.string.restart_confirm, (d, w) -> restart()));
+            return;
+        }
         showDialog(Ui.dialog(this, theme).setTitle(R.string.stuck_title)
                 .setMessage(R.string.stuck_text)
                 .setPositiveButton(R.string.shuffle, (d, w) -> shuffle())
@@ -318,7 +346,7 @@ public final class GameActivity extends Activity {
     }
 
     private void showWon() {
-        long time = game.elapsedMs, best = store.best(game.layout);
+        long time = game.elapsedMs, best = store.best(game.layout, game.level);
         String text;
         if (best == 0) {
             text = getString(R.string.won_text, Store.time(time));
@@ -327,7 +355,7 @@ public final class GameActivity extends Activity {
         } else {
             text = getString(R.string.won_text_with_best, Store.time(time), Store.time(best));
         }
-        if (best == 0 || time < best) store.setBest(game.layout, time);
+        if (best == 0 || time < best) store.setBest(game.layout, game.level, time);
         showDialog(Ui.dialog(this, theme).setTitle(R.string.won_title).setMessage(text)
                 .setCancelable(false)
                 .setPositiveButton(R.string.play_again, (d, w) -> restart())

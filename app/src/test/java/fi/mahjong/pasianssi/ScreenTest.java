@@ -80,17 +80,22 @@ public class ScreenTest {
     }
 
     private Intent play(Layout l) {
+        return play(l, Level.MEDIUM);
+    }
+
+    private Intent play(Layout l, Level level) {
         store.setHelpSeen();
-        return new Intent(app, GameActivity.class).putExtra(GameActivity.EXTRA_LAYOUT, l.id);
+        return new Intent(app, GameActivity.class).putExtra(GameActivity.EXTRA_LAYOUT, l.id)
+                .putExtra(GameActivity.EXTRA_LEVEL, level.name());
     }
 
     @Test
     public void homeAndSettingsInEveryTheme() throws Exception {
-        Game g = Game.deal(Layout.CASTLE, new Random(2));
+        Game g = Game.deal(Layout.CASTLE, Level.MEDIUM, new Random(2));
         int[] p = g.availablePairs().get(0);
         g.remove(p[0], p[1]);
-        store.setGame(g.layout, g);
-        store.setBest(Layout.PYRAMID, 754_000);
+        store.setGame(g.layout, g.level, g);
+        store.setBest(Layout.PYRAMID, Level.MEDIUM, 754_000);
         for (Theme t : Theme.values()) {
             store.setTheme(t);
             shoot(Robolectric.setupActivity(HomeActivity.class), "home-" + t);
@@ -164,8 +169,8 @@ public class ScreenTest {
 
     private GameActivity resume(Game g) {
         store.setHelpSeen();
-        store.setGame(g.layout, g);
-        GameActivity a = Robolectric.buildActivity(GameActivity.class, play(g.layout)).setup().get();
+        store.setGame(g.layout, g.level, g);
+        GameActivity a = Robolectric.buildActivity(GameActivity.class, play(g.layout, g.level)).setup().get();
         Shadows.shadowOf(Looper.getMainLooper()).idle();
         return a;
     }
@@ -173,16 +178,16 @@ public class ScreenTest {
     @Test
     public void playsToTheEndByTouch() {
         for (Layout l : new Layout[]{Layout.QUICK, Layout.PYRAMID, Layout.CASTLE}) {
-            GameActivity a = resume(Game.deal(l, new Random(3)));
-            for (int[] p : solution(Game.deal(l, new Random(3)))) {
+            GameActivity a = resume(Game.deal(l, Level.MEDIUM, new Random(3)));
+            for (int[] p : solution(Game.deal(l, Level.MEDIUM, new Random(3)))) {
                 int before = a.game.remaining();
                 tap(a.board, p[0]);
                 tap(a.board, p[1]);
                 assertEquals(before - 2, a.game.remaining());
             }
             assertTrue(a.game.isWon());
-            assertNull(store.game(l));
-            assertTrue(store.best(l) >= 0);
+            assertNull(store.game(l, Level.MEDIUM));
+            assertTrue(store.best(l, Level.MEDIUM) >= 0);
             assertEquals("Pöytä on tyhjä!",
                     Shadows.shadowOf(ShadowAlertDialog.getLatestAlertDialog()).getTitle().toString());
         }
@@ -192,7 +197,7 @@ public class ScreenTest {
     public void stuckGameOffersShuffleAndUndo() throws Exception {
         for (int button : new int[]{AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE}) {
             Random r = new Random(4);
-            Game g = Game.deal(Layout.PYRAMID, r);
+            Game g = Game.deal(Layout.PYRAMID, Level.MEDIUM, r);
             for (List<int[]> p = g.availablePairs(); !p.isEmpty(); p = g.availablePairs()) {
                 int[] m = p.get(r.nextInt(p.size()));
                 g.remove(m[0], m[1]);
@@ -209,7 +214,7 @@ public class ScreenTest {
 
     @Test
     public void hintHasCooldown() {
-        GameActivity a = resume(Game.deal(Layout.PYRAMID, new Random(3)));
+        GameActivity a = resume(Game.deal(Layout.PYRAMID, Level.MEDIUM, new Random(3)));
         click(a, "Vihje");
         View root = a.getWindow().getDecorView();
         assertNull(find(root, "Vihje"));
@@ -222,7 +227,7 @@ public class ScreenTest {
         assertTrue(a.game.elapsedMs < time + Game.HINT_PENALTY_MS);
 
         // Odotus jatkuu toisessakin pelissä ja päättyy ajallaan.
-        GameActivity b = resume(Game.deal(Layout.QUICK, new Random(3)));
+        GameActivity b = resume(Game.deal(Layout.QUICK, Level.MEDIUM, new Random(3)));
         assertNull(find(b.getWindow().getDecorView(), "Vihje"));
         app.getSharedPreferences("mahjong", 0).edit()
                 .putLong("hintAt", System.currentTimeMillis() - 1).commit();
@@ -232,24 +237,70 @@ public class ScreenTest {
 
     @Test
     public void everyLayoutKeepsItsOwnGame() {
-        Game quick = Game.deal(Layout.QUICK, new Random(1));
-        Game castle = Game.deal(Layout.CASTLE, new Random(1));
+        Game quick = Game.deal(Layout.QUICK, Level.MEDIUM, new Random(1));
+        Game castle = Game.deal(Layout.CASTLE, Level.MEDIUM, new Random(1));
         // Version 1.0 tallennus siirtyy oman pohjansa peliksi.
-        app.getSharedPreferences("mahjong", 0).edit().putString("game", quick.save()).commit();
+        app.getSharedPreferences("mahjong", 0).edit().putString("game", quick.save().split("\\|MEDIUM")[0]).putLong("best_quick", 5000).commit();
         Store s = new Store(app);
-        s.setGame(Layout.CASTLE, castle);
-        assertEquals(quick.save(), new Store(app).game(Layout.QUICK).save());
-        assertEquals(castle.save(), new Store(app).game(Layout.CASTLE).save());
-        assertNull(s.game(Layout.TURTLE));
-        s.setGame(Layout.QUICK, null);
-        assertNull(new Store(app).game(Layout.QUICK));
+        s.setGame(Layout.CASTLE, Level.MEDIUM, castle);
+        assertEquals(quick.save(), new Store(app).game(Layout.QUICK, Level.MEDIUM).save());
+        assertEquals(castle.save(), new Store(app).game(Layout.CASTLE, Level.MEDIUM).save());
+        assertEquals(5000, new Store(app).best(Layout.QUICK, Level.MEDIUM));
+        assertEquals(0, s.best(Layout.QUICK, Level.EASY));
+        assertNull(s.game(Layout.CASTLE, Level.HARD));
+        assertNull(s.game(Layout.TURTLE, Level.MEDIUM));
+        s.setGame(Layout.QUICK, Level.MEDIUM, null);
+        assertNull(new Store(app).game(Layout.QUICK, Level.MEDIUM));
     }
 
     @Test
     @Config(qualifiers = "w891dp-h411dp-land-420dpi")
     public void homeInLandscape() throws Exception {
-        store.setBest(Layout.QUICK, 200_000);
+        store.setBest(Layout.QUICK, Level.MEDIUM, 200_000);
         shoot(Robolectric.setupActivity(HomeActivity.class), "home-landscape");
+    }
+
+    @Test
+    public void expertHasNoHintAndOneShuffle() throws Exception {
+        GameActivity a = resume(Game.deal(Layout.PYRAMID, Level.EXPERT, new Random(3)));
+        View root = a.getWindow().getDecorView();
+        assertNull(find(root, "Vihje"));
+        assertNull(find(root, "Vihje (0)"));
+        shoot(a, "game-expert");
+        click(a, "Sekoita (1)");
+        assertFalse(((View) find(root, "Sekoita (0)").getParent()).isEnabled());
+        click(a, "Kumoa");
+        assertNotNull(find(root, "Sekoita (0)"));
+
+        // Umpikujassa ei tarjota sekoitusta, kun se on käytetty.
+        Game g = a.game;
+        Random r = new Random(1);
+        for (List<int[]> p = g.availablePairs(); !p.isEmpty(); p = g.availablePairs()) {
+            int[] m = p.get(r.nextInt(p.size()));
+            g.remove(m[0], m[1]);
+        }
+        GameActivity b = resume(g);
+        AlertDialog d = ShadowAlertDialog.getLatestAlertDialog();
+        assertEquals("Kumoa", d.getButton(AlertDialog.BUTTON_POSITIVE).getText().toString());
+        d.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertFalse(b.game.availablePairs().isEmpty());
+    }
+
+    @Test
+    public void levelIsChosenOnHomePage() throws Exception {
+        store.setHelpSeen();
+        HomeActivity h = Robolectric.setupActivity(HomeActivity.class);
+        click(h, "Vaikea");
+        assertEquals(Level.HARD, store.level());
+        shoot(h, "home-hard");
+        click(h, "Pelaa");
+        Intent i = Shadows.shadowOf(h).getNextStartedActivity();
+        GameActivity a = Robolectric.buildActivity(GameActivity.class, i).setup().get();
+        assertEquals(Level.HARD, a.game.level);
+        assertNotNull(find(a.getWindow().getDecorView(), "Pyramidi, Vaikea"));
+        click(a, "Vihje (3)");
+        assertEquals(2, a.game.hintsLeft());
     }
 
     @Test

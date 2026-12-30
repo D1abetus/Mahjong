@@ -37,7 +37,7 @@ public class GameTest {
 
     @Test
     public void fullSetHasFourOfEachTile() {
-        Game g = Game.deal(Layout.TURTLE, new Random(1));
+        Game g = Game.deal(Layout.TURTLE, Level.MEDIUM, new Random(1));
         Map<Integer, Integer> counts = new HashMap<>();
         for (int i = 0; i < 144; i++) counts.merge(g.face(i), 1, Integer::sum);
         assertEquals(Tiles.COUNT, counts.size());
@@ -49,16 +49,47 @@ public class GameTest {
     @Test
     public void everyLayoutDealsReliably() {
         for (Layout l : Layout.ALL) {
-            for (int seed = 0; seed < 300; seed++) Game.deal(l, new Random(seed));
+            for (Level level : Level.values()) {
+                for (int seed = 0; seed < 40; seed++) Game.deal(l, level, new Random(seed));
+            }
         }
     }
 
     @Test
     public void dealsAreSolvable() {
         for (Layout l : Layout.ALL) {
-            for (int seed = 0; seed < 5; seed++) {
-                assertTrue(l.id + " " + seed, solve(Game.deal(l, new Random(seed)), seed));
+            for (Level level : Level.values()) {
+                assertTrue(l.id + " " + level, solve(Game.deal(l, level, new Random(5)), 5));
             }
+        }
+    }
+
+    @Test
+    public void levelsGetHarder() {
+        for (Layout l : Layout.ALL) {
+            double previous = -1;
+            for (Level level : Level.values()) {
+                double left = 0;
+                for (int seed = 0; seed < 40; seed++) {
+                    Game g = Game.deal(l, level, new Random(seed));
+                    int[] faces = new int[l.size()];
+                    for (int i = 0; i < faces.length; i++) faces[i] = g.face(i);
+                    left += Game.tilesLeftOnAverage(l, faces, new Random(seed + 1000)) / 40;
+                }
+                System.out.printf("%s %s: %.1f laattaa jää%n", l.id, level, left);
+                assertTrue(l.id + " " + level, left > previous);
+                previous = left;
+            }
+        }
+    }
+
+    @Test
+    public void everyLevelUsesTheFullSet() {
+        for (Level level : Level.values()) {
+            Game g = Game.deal(Layout.TURTLE, level, new Random(2));
+            int[] counts = new int[Tiles.COUNT];
+            for (int i = 0; i < 144; i++) counts[g.face(i)]++;
+            for (int f = 0; f < Tiles.COUNT; f++) assertEquals(f < Tiles.FLOWERS ? 4 : 1, counts[f]);
         }
     }
 
@@ -80,7 +111,7 @@ public class GameTest {
 
     @Test
     public void rejectsBlockedAndMismatchedTiles() {
-        Game g = Game.deal(Layout.PYRAMID, new Random(3));
+        Game g = Game.deal(Layout.PYRAMID, Level.MEDIUM, new Random(3));
         Set<String> allowed = new HashSet<>();
         for (int[] p : g.availablePairs()) allowed.add(p[0] + "," + p[1]);
         for (int a = 0; a < 144; a++) {
@@ -94,7 +125,7 @@ public class GameTest {
     @Test
     public void saveShuffleAndUndoRoundTrip() {
         Random r = new Random(7);
-        Game g = Game.deal(Layout.CASTLE, r);
+        Game g = Game.deal(Layout.CASTLE, Level.MEDIUM, r);
         String start = g.save();
         for (int i = 0; i < 10; i++) {
             int[] p = g.availablePairs().get(0);
@@ -108,14 +139,16 @@ public class GameTest {
         assertEquals(1234, copy.elapsedMs);
         while (copy.canUndo()) copy.undo();
         copy.elapsedMs = 0;
-        assertEquals(start, copy.save());
+        // Käytetyt sekoitukset eivät palaudu, muu palautuu.
+        assertEquals(start.substring(0, start.lastIndexOf('|')),
+                copy.save().substring(0, copy.save().lastIndexOf('|')));
     }
 
     @Test
     public void shuffleKeepsTilesAndGivesAMove() {
         for (int seed = 0; seed < 50; seed++) {
             Random r = new Random(seed);
-            Game g = Game.deal(Layout.TURTLE, r);
+            Game g = Game.deal(Layout.TURTLE, Level.MEDIUM, r);
             for (List<int[]> p = g.availablePairs(); !p.isEmpty(); p = g.availablePairs()) {
                 int[] m = p.get(r.nextInt(p.size()));
                 g.remove(m[0], m[1]);

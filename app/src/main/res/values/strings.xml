@@ -13,12 +13,14 @@
     <string name="settings">Asetukset</string>
     <string name="help">Ohje</string>
     <string name="back">Takaisin</string>
-    <string name="help_text">Poista laatat pareittain, kunnes pöytä on tyhjä.\n\nLaatan voi ottaa, kun sen päällä ei ole toista laattaa ja sen vasen tai oikea sivu on auki.\n\nPariksi käy samanlainen laatta. Kukat käyvät pariksi keskenään, ja niin käyvät vuodenajatkin.\n\nVihje lisää aikaan 10 sekuntia ja sekoitus 30 sekuntia. Uuden vihjeen saa 30 sekunnin kuluttua edellisestä.</string>
+    <string name="help_text">Poista laatat pareittain, kunnes pöytä on tyhjä.\n\nLaatan voi ottaa, kun sen päällä ei ole toista laattaa ja sen vasen tai oikea sivu on auki.\n\nPariksi käy samanlainen laatta. Kukat käyvät pariksi keskenään, ja niin käyvät vuodenajatkin.\n\nVihje lisää aikaan 10 sekuntia ja sekoitus 30 sekuntia. Uuden vihjeen saa 30 sekunnin kuluttua edellisestä.\n\nVaikeustaso valitaan etusivulla. Vaikeassa on 3 vihjettä ja 2 sekoitusta, Expertissä 1 sekoitus eikä yhtään vihjettä.</string>
     <string name="ok">Selvä</string>
     <string name="cancel">Peruuta</string>
 
     <string name="undo">Kumoa</string>
     <string name="hint">Vihje</string>
+    <string name="counted">%1$s (%2$d)</string>
+    <string name="game_title">%1$s, %2$s</string>
     <string name="hint_wait">%1$d s</string>
     <string name="shuffle">Sekoita</string>
     <string name="show_free">Vapaat</string>
@@ -29,6 +31,7 @@
     <string name="restart_text">Nykyinen peli päättyy.</string>
     <string name="restart_confirm">Aloita uusi</string>
     <string name="stuck_title">Ei enää siirtoja</string>
+    <string name="stuck_text_no_shuffle">Yhtään paria ei ole vapaana, ja sekoitukset on käytetty. Kumoa siirtoja ja kokeile toista järjestystä.</string>
     <string name="stuck_text">Yhtään paria ei ole vapaana. Voit sekoittaa loput laatat tai kumota siirtoja.</string>
     <string name="unshufflable_text">Loput laatat ovat päällekkäin, joten sekoitus ei auta. Kumoa siirtoja tai aloita uusi peli.</string>
     <string name="won_title">Pöytä on tyhjä!</string>
