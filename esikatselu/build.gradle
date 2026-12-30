@@ -1,0 +1,87 @@
+// Tietokone-esikatselu: kääntää sovelluksen omat Java-lähteet selaimeen (TeaVM).
+// Pieni android.*-korvike on kansiossa src/main/java/android.
+// Aja: gradlew :esikatselu:esikatselu  ->  esikatselu/build/Mahjong-esikatselu.html
+import groovy.xml.XmlSlurper
+
+plugins {
+    id 'java'
+    id 'org.teavm' version '0.17.1'
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+def appMain = rootProject.file('app/src/main')
+def generated = layout.buildDirectory.dir('generated/r')
+
+// Tekstit ja kuvakkeet luetaan suoraan sovelluksen resursseista.
+def generateR = tasks.register('generateR') {
+    inputs.dir(new File(appMain, 'res'))
+    outputs.dir(generated)
+    doLast {
+        def q = { String s -> '"' + s.replace('\\', '\\\\').replace('"', '\\"').replace('\n', '\\n') + '"' }
+        def strings = [], drawables = []
+        ['strings.xml', 'update.xml'].each { f ->
+            new XmlSlurper().parse(new File(appMain, "res/values/$f")).string.each {
+                strings << [it.@name.text(), it.text().replace('\\n', '\n').replace("\\'", "'")]
+            }
+        }
+        new File(appMain, 'res/drawable').listFiles().sort().findAll { it.name.startsWith('ic_') && !it.name.contains('launcher') }.each {
+            def xml = new XmlSlurper(false, false).parse(it)
+            drawables << [it.name - '.xml', xml.path[0].'@android:pathData'.text()]
+        }
+        def out = new File(generated.get().asFile, 'fi/mahjong/pasianssi')
+        out.mkdirs()
+        def sb = new StringBuilder('package fi.mahjong.pasianssi;\n\npublic final class R {\n')
+        ['string': strings, 'drawable': drawables].each { type, list ->
+            sb << "    public static final class $type {\n"
+            list.eachWithIndex { e, i -> sb << "        public static final int ${e[0]} = $i;\n" }
+            sb << "        public static final String[] VALUES = {\n"
+            list.each { e -> sb << "            ${q(e[1])},\n" }
+            sb << "        };\n    }\n"
+        }
+        sb << '}\n'
+        new File(out, 'R.java').setText(sb.toString(), 'UTF-8')
+    }
+}
+
+sourceSets.main.java {
+    srcDir generateR
+    srcDir new File(appMain, 'java')
+    // Verkkohaku tehdään selaimessa eri tavalla; korvike on tämän moduulin lähteissä.
+    exclude { it.file.path.replace('\\', '/').endsWith('app/src/main/java/fi/mahjong/pasianssi/UpdateChecker.java') }
+}
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+
+dependencies {
+    implementation teavm.libs.jso
+    implementation teavm.libs.jsoApis
+}
+
+teavm.js {
+    mainClass = 'esikatselu.Main'
+    moduleType = org.teavm.gradle.api.JSModuleType.NONE
+    targetFileName = 'peli.js'
+    // Lyhennetyt nimet törmäsivät Js.java:n paikallisiin muuttujiin, joten nimet pidetään pitkinä.
+    obfuscated = false
+}
+
+tasks.register('esikatselu') {
+    dependsOn 'generateJavaScript'
+    def js = layout.buildDirectory.file('generated/teavm/js/peli.js')
+    def fonts = file('fontit')
+    def template = file('sivu.html')
+    def result = layout.buildDirectory.file('Mahjong-esikatselu.html')
+    inputs.files(js, fonts, template)
+    outputs.file(result)
+    doLast {
+        def html = template.getText('UTF-8')
+        ['roboto-400', 'roboto-500', 'serif'].each {
+            html = html.replace("@@$it@@", new File(fonts, "${it}.woff2").bytes.encodeBase64().toString())
+        }
+        html = html.replace('@@js@@', js.get().asFile.getText('UTF-8').replace('</script', '<\\/script'))
+        result.get().asFile.setText(html, 'UTF-8')
+    }
+}

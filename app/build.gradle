@@ -1,0 +1,38 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace = 'fi.mahjong.pasianssi'
+    compileSdk = 36
+
+    defaultConfig {
+        applicationId = 'fi.mahjong.pasianssi'
+        minSdk = 26
+        targetSdk = 36
+        versionCode = 1
+        versionName = '1.0'
+    }
+
+    // Julkaisujen avain ei ole projektissa, koska projekti on julkinen. Kun tiedosto
+    // app/debug.keystore on paikallaan, APK allekirjoitetaan sillä ja asentuu vanhan
+    // version päälle. Muuten käytetään koneen omaa kehitysavainta.
+    def avain = file('debug.keystore')
+    if (avain.exists()) {
+        signingConfigs.debug.storeFile = avain
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    testOptions {
+        unitTests.includeAndroidResources = true
+    }
+}
+
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.18.1'
+}

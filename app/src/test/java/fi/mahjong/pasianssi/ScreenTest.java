@@ -1,0 +1,250 @@
+package fi.mahjong.pasianssi;
+
+import static org.junit.Assert.*;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
+
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.Shadows;
+import org.robolectric.android.controller.ActivityController;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
+import org.robolectric.shadows.ShadowAlertDialog;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
+
+/** Avaa oikeat näkymät, pelaa niitä kosketuksilla ja tallentaa kuvat kansioon build/screens. */
+@RunWith(RobolectricTestRunner.class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = 35, qualifiers = "w411dp-h891dp-port-420dpi")
+public class ScreenTest {
+    private final Context app = RuntimeEnvironment.getApplication();
+    private final Store store = new Store(app);
+
+    private static void shoot(Activity a, String name) throws Exception {
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        View v = a.getWindow().getDecorView();
+        assertTrue(v.getWidth() > 0);
+        Bitmap b = Bitmap.createBitmap(v.getWidth(), v.getHeight(), Bitmap.Config.ARGB_8888);
+        v.draw(new Canvas(b));
+        File dir = new File("build/screens");
+        dir.mkdirs();
+        try (FileOutputStream out = new FileOutputStream(new File(dir, name + ".png"))) {
+            b.compress(Bitmap.CompressFormat.PNG, 100, out);
+        }
+    }
+
+    private static void tap(BoardView v, int tile) {
+        float[] p = v.centerOf(tile);
+        long t = SystemClock.uptimeMillis();
+        v.dispatchTouchEvent(MotionEvent.obtain(t, t, MotionEvent.ACTION_DOWN, p[0], p[1], 0));
+        v.dispatchTouchEvent(MotionEvent.obtain(t, t, MotionEvent.ACTION_UP, p[0], p[1], 0));
+    }
+
+    private static View find(View v, String text) {
+        if (v instanceof TextView && ((TextView) v).getText().toString().equals(text)) return v;
+        if (v instanceof ViewGroup) {
+            for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) {
+                View f = find(((ViewGroup) v).getChildAt(i), text);
+                if (f != null) return f;
+            }
+        }
+        return null;
+    }
+
+    private static void click(Activity a, String text) {
+        View v = find(a.getWindow().getDecorView(), text);
+        assertNotNull(text, v);
+        while (!v.hasOnClickListeners()) v = (View) v.getParent();
+        assertTrue(v.performClick());
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+    }
+
+    private Intent play(Layout l) {
+        store.setHelpSeen();
+        return new Intent(app, GameActivity.class).putExtra(GameActivity.EXTRA_LAYOUT, l.id);
+    }
+
+    @Test
+    public void homeAndSettingsInEveryTheme() throws Exception {
+        Game g = Game.deal(Layout.CASTLE, new Random(2));
+        int[] p = g.availablePairs().get(0);
+        g.remove(p[0], p[1]);
+        store.setGame(g);
+        store.setBest(Layout.PYRAMID, 754_000);
+        for (Theme t : Theme.values()) {
+            store.setTheme(t);
+            shoot(Robolectric.setupActivity(HomeActivity.class), "home-" + t);
+        }
+        SettingsActivity s = Robolectric.setupActivity(SettingsActivity.class);
+        click(s, "Yö");
+        assertEquals(Theme.NIGHT, store.theme());
+        shoot(s, "settings-NIGHT");
+        click(s, "Jade");
+        shoot(s, "settings-JADE");
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h1300dp-port-420dpi")
+    public void updateResultsAreShown() throws Exception {
+        SettingsActivity s = Robolectric.setupActivity(SettingsActivity.class);
+        s.showResult(new UpdateChecker.Result(UpdateChecker.Status.NO_RELEASES, null, null));
+        assertNotNull(find(s.getWindow().getDecorView(), "Päivityksiä ei ole vielä julkaistu."));
+        s.showResult(new UpdateChecker.Result(UpdateChecker.Status.NEWER, "1.2",
+                "https://github.com/a/b/releases/download/v1.2/Mahjong.apk"));
+        shoot(s, "settings-update");
+        click(s, "Lataa versio 1.2");
+        assertEquals("https://github.com/a/b/releases/download/v1.2/Mahjong.apk",
+                Shadows.shadowOf(s).getNextStartedActivity().getDataString());
+    }
+
+    @Test
+    public void boardsInPortrait() throws Exception {
+        for (Theme t : Theme.values()) {
+            store.setTheme(t);
+            GameActivity a = Robolectric.buildActivity(GameActivity.class, play(Layout.PYRAMID)).setup().get();
+            shoot(a, "game-" + t);
+        }
+        store.setTheme(Theme.JADE);
+        store.setDimBlocked(true);
+        for (Layout l : new Layout[]{Layout.CASTLE, Layout.QUICK}) {
+            GameActivity a = Robolectric.buildActivity(GameActivity.class, play(l)).setup().get();
+            int[] p = a.game.availablePairs().get(0);
+            tap(a.board, p[0]);
+            shoot(a, "game-" + l.id);
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w891dp-h411dp-land-420dpi")
+    public void turtleInLandscape() throws Exception {
+        GameActivity a = Robolectric.buildActivity(GameActivity.class, play(Layout.TURTLE)).setup().get();
+        click(a, "Vihje");
+        shoot(a, "game-turtle");
+    }
+
+    /** Etsii ratkaisun ensin pelkällä logiikalla; juuttuessa perutaan osa siirroista. */
+    private static List<int[]> solution(Game g) {
+        Random r = new Random(1);
+        ArrayList<int[]> moves = new ArrayList<>();
+        for (int i = 0; i < 2_000_000 && !g.isWon(); i++) {
+            List<int[]> pairs = g.availablePairs();
+            if (pairs.isEmpty()) {
+                for (int back = 1 + r.nextInt(r.nextInt(40) + 1); back > 0 && g.undo(); back--) {
+                    moves.remove(moves.size() - 1);
+                }
+            } else {
+                int[] p = pairs.get(r.nextInt(pairs.size()));
+                g.remove(p[0], p[1]);
+                moves.add(p);
+            }
+        }
+        assertTrue(g.isWon());
+        return moves;
+    }
+
+    private GameActivity resume(Game g) {
+        store.setHelpSeen();
+        store.setGame(g);
+        GameActivity a = Robolectric.buildActivity(GameActivity.class,
+                new Intent(app, GameActivity.class)).setup().get();
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        return a;
+    }
+
+    @Test
+    public void playsToTheEndByTouch() {
+        for (Layout l : new Layout[]{Layout.QUICK, Layout.PYRAMID, Layout.CASTLE}) {
+            GameActivity a = resume(Game.deal(l, new Random(3)));
+            for (int[] p : solution(Game.deal(l, new Random(3)))) {
+                int before = a.game.remaining();
+                tap(a.board, p[0]);
+                tap(a.board, p[1]);
+                assertEquals(before - 2, a.game.remaining());
+            }
+            assertTrue(a.game.isWon());
+            assertNull(store.game());
+            assertTrue(store.best(l) >= 0);
+            assertEquals("Pöytä on tyhjä!",
+                    Shadows.shadowOf(ShadowAlertDialog.getLatestAlertDialog()).getTitle().toString());
+        }
+    }
+
+    @Test
+    public void stuckGameOffersShuffleAndUndo() throws Exception {
+        for (int button : new int[]{AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE}) {
+            Random r = new Random(4);
+            Game g = Game.deal(Layout.PYRAMID, r);
+            for (List<int[]> p = g.availablePairs(); !p.isEmpty(); p = g.availablePairs()) {
+                int[] m = p.get(r.nextInt(p.size()));
+                g.remove(m[0], m[1]);
+            }
+            assertFalse(g.isWon());
+            GameActivity a = resume(g);
+            AlertDialog d = ShadowAlertDialog.getLatestAlertDialog();
+            assertEquals("Ei enää siirtoja", Shadows.shadowOf(d).getTitle().toString());
+            d.getButton(button).performClick();
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            assertFalse(a.game.availablePairs().isEmpty());
+        }
+    }
+
+    @Test
+    public void helpStaysUntilClosed() {
+        Intent i = new Intent(app, GameActivity.class).putExtra(GameActivity.EXTRA_LAYOUT, "pyramid");
+        ActivityController<GameActivity> c = Robolectric.buildActivity(GameActivity.class, i).setup();
+        c.recreate();
+        assertFalse(store.helpSeen());
+        AlertDialog d = ShadowAlertDialog.getLatestAlertDialog();
+        assertTrue(d.isShowing());
+        d.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertTrue(store.helpSeen());
+    }
+
+    @Test
+    public void gameSurvivesRecreation() {
+        ActivityController<GameActivity> c =
+                Robolectric.buildActivity(GameActivity.class, play(Layout.PYRAMID)).setup();
+        int[] p = c.get().game.availablePairs().get(0);
+        tap(c.get().board, p[0]);
+        tap(c.get().board, p[1]);
+        assertEquals(142, c.get().game.remaining());
+        int face = c.get().game.face(50);
+        c.recreate();
+        assertEquals(142, c.get().game.remaining());
+        assertEquals(face, c.get().game.face(50));
+    }
+
+    @Test
+    public void versionsAndReleasesAreParsed() throws Exception {
+        assertTrue(UpdateChecker.compare("1.10", "1.9") > 0);
+        assertEquals(0, UpdateChecker.compare("1.0", "1.0.0"));
+        String json = "{\"tag_name\":\"v1.1\",\"assets\":["
+                + "{\"browser_download_url\":\"https://evil.example/x.apk\"},"
+                + "{\"browser_download_url\":\"https://github.com/a/b/releases/download/v1.1/m.apk\"}]}";
+        UpdateChecker.Result r = UpdateChecker.parse(json, "a/b", "1.0");
+        assertEquals(UpdateChecker.Status.NEWER, r.status);
+        assertEquals("https://github.com/a/b/releases/download/v1.1/m.apk", r.url);
+        assertEquals(UpdateChecker.Status.UP_TO_DATE, UpdateChecker.parse(json, "a/b", "1.1").status);
+    }
+}

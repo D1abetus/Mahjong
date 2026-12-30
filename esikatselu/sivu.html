@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mahjong-esikatselu</title>
+<meta name="claude:search" content="Mahjong-pasianssin esikatselu tietokoneella puhelimen kokoisessa kehyksessä. Peliä voi pelata, puhelimen voi kääntää ja teemaa vaihtaa. A playable mahjong solitaire tile-matching game shown in a phone frame with a rotate button.">
+<style>
+@font-face { font-family: Roboto; font-weight: 400; src: url(data:font/woff2;base64,@@roboto-400@@) format("woff2"); }
+@font-face { font-family: Roboto; font-weight: 500 700; src: url(data:font/woff2;base64,@@roboto-500@@) format("woff2"); }
+@font-face { font-family: TileSerif; font-weight: 700; src: url(data:font/woff2;base64,@@serif@@) format("woff2"); }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: #263330; color: #f3f5f2; font: 14px Roboto, sans-serif; overflow: hidden; }
+#stage { height: 100%; display: flex; align-items: center; justify-content: center; gap: 24px; padding: 20px; }
+#phone { position: relative; flex: none; background: #0a0f0d; border-radius: 52px; padding: 11px; box-shadow: 0 24px 60px rgba(0,0,0,.4); }
+#phone::before { content: ""; position: absolute; inset: 7px; border: 3px solid #5c6762; border-radius: 46px; pointer-events: none; }
+#screen { display: block; position: relative; border-radius: 40px; touch-action: none; outline: none; }
+#camera { position: absolute; width: 14px; height: 14px; border-radius: 50%; background: #050706; pointer-events: none; }
+.portrait #camera { top: 25px; left: calc(50% - 7px); }
+.landscape #camera { left: 25px; top: calc(50% - 7px); }
+#gesture { position: absolute; bottom: 19px; left: calc(50% - 60px); width: 120px; height: 4px; border-radius: 2px; background: #8b928f; pointer-events: none; }
+#side { width: 116px; flex: none; text-align: center; }
+#rotate { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; flex-direction: column; align-items: center; gap: 6px; min-width: 72px; padding: 10px; border-radius: 12px; }
+#rotate:hover { background: rgba(255,255,255,.08); }
+#rotate:focus-visible { outline: 2px solid #ffc94d; }
+#rotate:disabled { opacity: .45; cursor: default; background: none; }
+#rotate svg { width: 28px; height: 28px; }
+#note { margin: 8px 0 0; font-size: 13px; line-height: 1.4; color: #b9c4bf; min-height: 3.9em; }
+</style>
+</head>
+<body>
+<div id="stage" class="portrait">
+  <div id="phone">
+    <canvas id="screen" tabindex="0" aria-label="Mahjong-pelin puhelinnäkymä"></canvas>
+    <div id="camera"></div>
+    <div id="gesture"></div>
+  </div>
+  <div id="side">
+    <button id="rotate" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="8" height="13" rx="1.5"/><path d="M14 11h5.5a1.5 1.5 0 0 1 1.5 1.5v7a1.5 1.5 0 0 1-1.5 1.5H8"/><path d="M14 4h2a3 3 0 0 1 3 3v1M17 6l2 2 2-2"/></svg>
+      Käännä
+    </button>
+    <p id="note" role="status"></p>
+  </div>
+</div>
+<script>
+@@js@@
+</script>
+<script>
+Promise.all([
+  document.fonts.load('400 16px Roboto'),
+  document.fonts.load('500 16px Roboto'),
+  document.fonts.load('700 16px TileSerif', '萬')
+]).catch(function () {}).then(function () { main([]); });
+</script>
+</body>
+</html>

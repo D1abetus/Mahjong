@@ -1,0 +1,5 @@
+package android.content.pm;
+
+public class ActivityInfo {
+    public static final int SCREEN_ORIENTATION_UNSPECIFIED = -1, SCREEN_ORIENTATION_SENSOR_LANDSCAPE = 6, SCREEN_ORIENTATION_FULL_USER = 13;
+}

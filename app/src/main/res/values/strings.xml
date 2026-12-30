@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Mahjong</string>
+
+    <string name="home_continue">Jatka peliä</string>
+    <string name="home_continue_detail">%1$s, %2$d laattaa jäljellä</string>
+    <string name="home_new">Uusi peli</string>
+    <string name="home_layout_detail">%1$d laattaa</string>
+    <string name="home_layout_best">%1$d laattaa, paras aika %2$s</string>
+    <string name="settings">Asetukset</string>
+    <string name="help">Ohje</string>
+    <string name="back">Takaisin</string>
+    <string name="help_text">Poista laatat pareittain, kunnes pöytä on tyhjä.\n\nLaatan voi ottaa, kun sen päällä ei ole toista laattaa ja sen vasen tai oikea sivu on auki.\n\nPariksi käy samanlainen laatta. Kukat käyvät pariksi keskenään, ja niin käyvät vuodenajatkin.\n\nVihje lisää aikaan 10 sekuntia ja sekoitus 30 sekuntia.</string>
+    <string name="ok">Selvä</string>
+    <string name="cancel">Peruuta</string>
+
+    <string name="undo">Kumoa</string>
+    <string name="hint">Vihje</string>
+    <string name="shuffle">Sekoita</string>
+    <string name="show_free">Vapaat</string>
+    <string name="restart">Uusi</string>
+    <string name="status">%1$d laattaa, %2$d paria vapaana</string>
+
+    <string name="restart_title">Aloitetaanko uusi peli?</string>
+    <string name="restart_text">Nykyinen peli päättyy.</string>
+    <string name="restart_confirm">Aloita uusi</string>
+    <string name="stuck_title">Ei enää siirtoja</string>
+    <string name="stuck_text">Yhtään paria ei ole vapaana. Voit sekoittaa loput laatat tai kumota siirtoja.</string>
+    <string name="unshufflable_text">Loput laatat ovat päällekkäin, joten sekoitus ei auta. Kumoa siirtoja tai aloita uusi peli.</string>
+    <string name="won_title">Pöytä on tyhjä!</string>
+    <string name="won_text">Aikasi oli %1$s.</string>
+    <string name="won_best">Aikasi oli %1$s, uusi ennätys!</string>
+    <string name="won_text_with_best">Aikasi oli %1$s. Ennätys on %2$s.</string>
+    <string name="to_home">Etusivulle</string>
+    <string name="play_again">Pelaa uudelleen</string>
+
+    <string name="settings_theme">Teema</string>
+    <string name="settings_game">Peli</string>
+    <string name="settings_free">Tummenna laatat, joita ei voi ottaa</string>
+    <string name="settings_haptics">Värinä kosketuksesta</string>
+    <string name="settings_update">Päivitykset</string>
+    <string name="settings_version">Asennettu versio %1$s</string>
+    <string name="update_check">Tarkista päivitykset</string>
+    <string name="update_checking">Tarkistetaan…</string>
+    <string name="update_latest">Sinulla on uusin versio.</string>
+    <string name="update_none">Päivityksiä ei ole vielä julkaistu.</string>
+    <string name="update_error">Tarkistus ei onnistunut. Tarkista verkkoyhteys ja yritä uudelleen.</string>
+    <string name="update_available">Versio %1$s on saatavilla.</string>
+    <string name="update_download">Lataa versio %1$s</string>
+    <string name="update_no_browser">Laitteesta ei löytynyt selainta latausta varten.</string>
+</resources>
